@@ -157,16 +157,20 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
     private var restored = false
     private var watchLabel: String? = null
 
+    private fun routeHost(target: SavedHost): SavedHost =
+        target.jumpHostId.takeIf { target.viaSsh && it.isNotBlank() }?.let(store::find) ?: target
+
     private fun usesBuiltInTailscale(target: SavedHost?): Boolean =
         target != null && tailnetRoute(target.viaTailscale, tailscale.value.mode, tailscale.value.enabled) == TailnetRoute.BuiltIn
 
     fun probeTailnetPath(hostId: String) {
         val c = connections[hostId] ?: return
-        if (!usesBuiltInTailscale(c.target)) return
+        val pathHost = routeHost(c.target)
+        if (!usesBuiltInTailscale(pathHost)) return
         c.pathJob?.cancel()
         c.pathJob = viewModelScope.launch {
             val path = try {
-                withContext(Dispatchers.IO) { tailscaleBox.probePath(c.target.host) }
+                withContext(Dispatchers.IO) { tailscaleBox.probePath(pathHost.host) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -531,7 +535,7 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
         val previousSession = store.lastSession(target.id)
         val settings = store.tailscale()
         val endpoint = target.endpoint()
-        val routeHost = target.jumpHostId.takeIf { target.viaSsh && it.isNotBlank() }?.let(store::find) ?: target
+        val routeHost = routeHost(target)
         val tailnet = tailnetRoute(routeHost.viaTailscale, settings.mode, settings.enabled)
         if (tailnet == TailnetRoute.NeedsBuiltInJoin) {
             publish(c, PocketState(

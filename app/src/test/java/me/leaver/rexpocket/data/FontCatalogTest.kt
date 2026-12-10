@@ -8,7 +8,7 @@ class FontCatalogTest {
         val fonts = FontCatalog.fonts
         assertEquals(fonts.size, fonts.map { it.id }.toSet().size)
         assertEquals(fonts.size, fonts.map { it.cacheKey }.toSet().size)
-        assertEquals(4, fonts.count { it.nerd })
+        assertEquals(5, fonts.count { it.nerd })
         assertNull(FontCatalog.find(SYSTEM_FONT))
         assertNull(FontCatalog.find("unknown"))
         for (font in fonts) {
@@ -17,7 +17,12 @@ class FontCatalogTest {
             assertEquals(font.assets.size, font.assets.map { it.weight to it.italic }.toSet().size)
             assertEquals(font.assets.size, font.assets.map { it.name }.toSet().size)
             assertTrue(font.assets.all { it.sha256.matches(Regex("[0-9a-f]{64}")) })
-            assertTrue(font.source.startsWith("https://raw.githubusercontent.com/"))
+            if (font.bundledAsset == null) {
+                assertTrue(font.source.startsWith("https://raw.githubusercontent.com/"))
+            } else {
+                assertEquals("", font.source)
+                assertTrue(font.bundledAsset.startsWith("fonts/"))
+            }
         }
     }
 

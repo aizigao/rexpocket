@@ -7,10 +7,11 @@
     <string name="terminal_font_system_detail">Uses your device’s font</string>
     <string name="terminal_font_download">About %1$d MB · GitHub</string>
     <string name="terminal_font_saved">Downloaded · available offline</string>
+    <string name="terminal_font_included">Included in app · available offline</string>
     <string name="terminal_font_loading">Loading saved fonts…</string>
     <string name="terminal_font_downloading">Downloading… %1$d%%</string>
     <string name="terminal_font_download_failed">Couldn’t download or load the font. Tap the font to retry.</string>
-    <string name="terminal_font_credit">JetBrains Mono · SIL Open Font License 1.1</string>
+    <string name="terminal_font_credit">Maple Mono NF CN · SIL Open Font License 1.1 · Nerd Fonts</string>
     <string name="terminal_font_import">Import font file…</string>
     <string name="terminal_font_importing">Importing font…</string>
     <string name="terminal_font_imported">Imported · available offline</string>

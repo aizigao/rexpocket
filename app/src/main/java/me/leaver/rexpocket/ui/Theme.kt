@@ -112,6 +112,26 @@ private val Dark = Palette(
     scrim = Color(0x99000000),
 )
 
+private val CatppuccinMochaPalette = Dark.copy(
+    bg = Color(0xFF1E1E2E),
+    surface = Color(0xFF24243A),
+    raised = Color(0xFF313244),
+    terminal = Color(0xFF1E1E2E),
+    key = Color(0xFF313244),
+    keyOn = Color(0xFF45475A),
+    line = Color(0xFF45475A),
+    edge = Color(0xFF585B70),
+    ink = Color(0xFFCDD6F4),
+    muted = Color(0xFFA6ADC8),
+    accent = Color(0xFF89B4FA),
+    onAccent = Color(0xFF1E1E2E),
+    ok = Color(0xFFA6E3A1),
+    amber = Color(0xFFF9E2AF),
+    danger = Color(0xFFF38BA8),
+    badge = Color(0xFF313244),
+    badgeInk = Color(0xFFA6E3A1),
+)
+
 /**
  * The palette is the current appearance, read through state so every screen that reads a colour is
  * recomposed when the phone goes from light to dark. [RexTheme] sets it once per appearance.
@@ -199,7 +219,7 @@ object Colors {
         private set
 
     internal fun use(dark: Boolean, preset: TerminalThemePreset = TerminalThemePreset.Auto) {
-        val next = if (dark) Dark else Light
+        val next = if (preset == TerminalThemePreset.CatppuccinMocha) CatppuccinMochaPalette else if (dark) Dark else Light
         if (palette != next) palette = next
         if (terminalPreset != preset) terminalPreset = preset
     }
@@ -216,12 +236,13 @@ fun RexTheme(
     themePreset: TerminalThemePreset = TerminalThemePreset.Auto,
     content: @Composable () -> Unit,
 ) {
-    val dark = when (designMode) {
+    val designDark = when (designMode) {
         DesignMode.System -> isSystemInDarkTheme()
         DesignMode.Light -> false
         DesignMode.Dark -> true
     }
-    val p = if (dark) Dark else Light
+    val dark = designDark || themePreset == TerminalThemePreset.CatppuccinMocha
+    val p = if (themePreset == TerminalThemePreset.CatppuccinMocha) CatppuccinMochaPalette else if (dark) Dark else Light
     val scheme = if (dark) {
         darkColorScheme(
             primary = p.accent, onPrimary = p.onAccent, background = p.bg, onBackground = p.ink,

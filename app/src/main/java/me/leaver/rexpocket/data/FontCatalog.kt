@@ -9,6 +9,7 @@ internal data class TerminalFont(
     val assets: List<FontAsset>,
     val downloadMb: Int,
     val nerd: Boolean = false,
+    val bundledAsset: String? = null,
 ) {
     val cacheKey: String get() = if (id == "jetbrains-mono") "jetbrains-mono-v1" else "$id-v3.4.0"
 }
@@ -17,6 +18,15 @@ internal data class TerminalFont(
 internal object FontCatalog {
     private const val NERD = "https://raw.githubusercontent.com/ryanoasis/nerd-fonts/fa7b859994228a9c8759f99c55a8d31ee92a1b5e/patched-fonts"
     val fonts = listOf(
+        TerminalFont(
+            id = "maple-mono-nf-cn",
+            name = "Maple Mono NF CN",
+            source = "",
+            assets = listOf(FontAsset("MapleMono-NF-CN-Regular.ttf", "bb8e8e8c263896f42555107202f1847f7a42c340a3e532df9c4d585c9794411c")),
+            downloadMb = 20,
+            nerd = true,
+            bundledAsset = "fonts/MapleMono-NF-CN-Regular.ttf",
+        ),
         TerminalFont("jetbrains-mono", "JetBrains Mono",
             "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/19371302b95d218af43299bce79ddbddd0bc364d/fonts/ttf",
             listOf(
