@@ -1,0 +1,38 @@
+app/src/main/res/values-zh-rTW/font_strings.xml
+  s_c31bbd71d8bf7c::t_4826ffe25dad2e 11,15
+app/src/main/assets/licenses/MapleMono-OFL.txt
+  s_c31bbd71d8bf7c::t_98c5b27b367e96 1-93
+app/src/test/java/me/leaver/rexpocket/data/FontCatalogTest.kt
+  s_c31bbd71d8bf7c::t_d63332c795cc0a 11,20-25
+app/src/main/java/me/leaver/rexpocket/ui/Theme.kt
+  s_c31bbd71d8bf7c::t_8a8658e7c93103 115-134,222,239,244-245
+app/src/main/java/me/leaver/rexpocket/ui/FontSettingsDialog.kt
+  s_c31bbd71d8bf7c::t_7ae5aa54666a2f 125,136
+app/src/main/res/values-zh/font_strings.xml
+  s_c31bbd71d8bf7c::t_465b638d7c1392 10,14
+app/src/main/java/me/leaver/rexpocket/data/FontCatalog.kt
+  s_c31bbd71d8bf7c::t_c52f13dd9146be 12,21-29
+app/src/main/java/me/leaver/rexpocket/ui/TerminalFontController.kt
+  s_c31bbd71d8bf7c::t_8ee3b0159cd82b 36-37,48-49
+  s_c31bbd71d8bf7c::t_3879b3d4b171a3 56-57,95,100-101
+app/src/main/res/values/font_strings.xml
+  s_c31bbd71d8bf7c::t_38c378d0fec5ee 10,14
+app/src/main/java/me/leaver/rexpocket/ui/RexViewModel.kt
+  s_c31bbd71d8bf7c::t_04e46cf615cc7b 160-162,168-169,173,538
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1c867d579397adc46e56c56618f03ef4d65e489f",
+  "prompts": {},
+  "sessions": {
+    "s_c31bbd71d8bf7c": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25dd8-c372-7589-8b5a-844f3e7c0e2b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "aizigao <weixiangzhe@live.com>"
+    }
+  }
+}
