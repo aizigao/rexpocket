@@ -1,0 +1,53 @@
+app/src/main/java/me/leaver/rexpocket/ui/HostDialog.kt
+  s_c31bbd71d8bf7c::t_86554eba7a6fdc 13-14,81-82,128,246-277,343,356
+app/src/main/res/values-zh-rTW/strings.xml
+  s_c31bbd71d8bf7c::t_657b2a89363e72 32-35
+  s_c31bbd71d8bf7c::t_2d2ad276294447 288
+core/src/main/kotlin/me/leaver/rexpocket/core/Problem.kt
+  s_c31bbd71d8bf7c::t_e66cb474494c8c 41,76
+app/src/main/res/values-zh/strings.xml
+  s_c31bbd71d8bf7c::t_9f6f1641f04502 288
+  s_c31bbd71d8bf7c::t_f48505a62f5b92 32-35
+app/src/main/java/me/leaver/rexpocket/ui/RexViewModel.kt
+  s_c31bbd71d8bf7c::t_a20d431e567c82 882
+  s_c31bbd71d8bf7c::t_e8d3c8523f8045 467
+  s_c31bbd71d8bf7c::t_c79127b91a1a68 534-535,576-577,614
+  s_c31bbd71d8bf7c::t_682892ae252e8e 469-470,518-521,877-878,895-896,899-902
+  s_c31bbd71d8bf7c::t_97ab83147b430f 464,472-476,483,487-491,500-501,504-510,587-602,609-611,613,615
+core/src/main/kotlin/me/leaver/rexpocket/core/SshTunnel.kt
+  s_c31bbd71d8bf7c::t_992ba9fbbf78be 45,47-49,56,100-101,193-197,210-214,226-227,235-237,270,294-300
+  s_c31bbd71d8bf7c::t_363c1cd2f3ba81 132
+  s_c31bbd71d8bf7c::t_35e070a0faf481 228-229
+  s_c31bbd71d8bf7c::t_00e48b8b3d8046 230-234
+  s_c31bbd71d8bf7c::t_7193b66c3bfc6b 301-302
+app/src/main/java/me/leaver/rexpocket/ui/SettingsSheet.kt
+  s_c31bbd71d8bf7c::t_90a1410d00bae5 620
+app/src/main/java/me/leaver/rexpocket/ui/Theme.kt
+  s_c31bbd71d8bf7c::t_e7f4577a36c03f 321,361-366
+app/src/main/java/me/leaver/rexpocket/data/HostStore.kt
+  s_c31bbd71d8bf7c::t_2880a4790a584b 47
+  s_c31bbd71d8bf7c::t_df205f3da3c6bb 25-26,73,86-88,259-260
+app/src/main/res/values/strings.xml
+  s_c31bbd71d8bf7c::t_0f9ee35e0ddd5a 292
+  s_c31bbd71d8bf7c::t_a4550d1f8a5b3e 32-35
+app/src/main/java/me/leaver/rexpocket/ui/RexApp.kt
+  s_c31bbd71d8bf7c::t_06e27bbd9a5eab 375,377
+mise.toml
+  s_c31bbd71d8bf7c::t_50b56360f57876 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f07ee1d72961b20b4ad321773d426d380d86c87d",
+  "prompts": {},
+  "sessions": {
+    "s_c31bbd71d8bf7c": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a25dd8-c372-7589-8b5a-844f3e7c0e2b",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "aizigao <weixiangzhe@live.com>"
+    }
+  }
+}
