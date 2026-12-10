@@ -372,8 +372,9 @@ fun RexPocketApp(model: RexViewModel) {
         }
         val sshProblem = sshHost?.let { hostStates[it.id]?.problem }
         if (sshHost != null && sshProblem != null) {
+            val jumpHost = if (sshProblem.jumpHost) hosts.firstOrNull { it.id == sshHost.jumpHostId } else null
             SshHostKeyDialog(
-                host = sshHost,
+                host = jumpHost ?: sshHost,
                 changed = sshProblem.trouble == Trouble.SshHostKeyChanged,
                 fingerprint = sshProblem.detail.orEmpty(),
                 onTrust = { fingerprint -> model.trustSshHostKey(sshHost.id, fingerprint) },

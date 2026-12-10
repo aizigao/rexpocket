@@ -22,6 +22,8 @@ data class SavedHost(
     val sshPassphrase: String = "",
     /** The `SHA256:...` the person confirmed, empty until the first connection asks. */
     val sshHostKey: String = "",
+    /** ID of another saved SSH host used to reach this host. */
+    val jumpHostId: String = "",
 ) {
     val viaSsh: Boolean get() = sshUser.isNotBlank()
 }
@@ -42,6 +44,7 @@ enum class TerminalThemePreset {
     PureBlack,
     SolarizedLight,
     TokyoNight,
+    CatppuccinMocha,
 }
 
 class HostStore(context: Context) {
@@ -67,6 +70,7 @@ class HostStore(context: Context) {
                         sshPrivateKey = secrets.open(o.optString("sshPrivateKey", "")),
                         sshPassphrase = secrets.open(o.optString("sshPassphrase", "")),
                         sshHostKey = o.optString("sshHostKey", ""),
+                        jumpHostId = o.optString("jumpHostId", ""),
                     ),
                 )
             }
@@ -79,7 +83,9 @@ class HostStore(context: Context) {
     }
 
     fun delete(id: String) {
-        write(list().filter { it.id != id })
+        write(list().filter { it.id != id }.map { host ->
+            if (host.jumpHostId == id) host.copy(jumpHostId = "") else host
+        })
         prefs.edit().remove(lastKey(id)).remove(panesKey(id)).remove(sessionsKey(id)).apply()
         setMonitoringEnabled(id, true)
     }
@@ -250,7 +256,8 @@ class HostStore(context: Context) {
                     .put("sshPassword", secrets.seal(h.sshPassword))
                     .put("sshPrivateKey", secrets.seal(h.sshPrivateKey))
                     .put("sshPassphrase", secrets.seal(h.sshPassphrase))
-                    .put("sshHostKey", h.sshHostKey),
+                    .put("sshHostKey", h.sshHostKey)
+                    .put("jumpHostId", h.jumpHostId),
             )
         }
         prefs.edit().putString(KEY_HOSTS, arr.toString()).apply()

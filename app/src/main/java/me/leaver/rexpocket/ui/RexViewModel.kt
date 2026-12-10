@@ -461,20 +461,34 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
 
     fun saveHost(host: SavedHost) {
         val previous = store.find(host.id)
+        val dependentHosts = store.list().filter { it.jumpHostId == host.id }
         store.upsert(host)
         hosts.value = store.list()
+        hosts.value.filter { isJumpOnly(it.id) }.forEach { stopConnection(it.id) }
         if (previous != host) {
-            if (store.monitoringEnabled(host.id)) restartConnection(host)
+            if (isJumpOnly(host.id)) stopConnection(host.id)
+            else if (store.monitoringEnabled(host.id)) restartConnection(host)
             else stopConnection(host.id)
+            dependentHosts.forEach { target ->
+                val updated = store.find(target.id) ?: return@forEach
+                if (store.monitoringEnabled(updated.id)) restartConnection(updated)
+                else stopConnection(updated.id)
+            }
         }
         updateWatchNotification()
     }
 
     fun deleteHost(id: String) {
         if (store.lastHost() == id) store.setLastHost(null, terminalOpen = false)
+        val dependentIds = store.list().filter { it.jumpHostId == id }.map { it.id }
         stopConnection(id)
         store.delete(id)
         hosts.value = store.list()
+        dependentIds.forEach { targetId ->
+            val target = store.find(targetId) ?: return@forEach
+            if (store.monitoringEnabled(targetId)) restartConnection(target)
+            else stopConnection(targetId)
+        }
         updateWatchNotification()
     }
 
@@ -483,10 +497,17 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
         val current = store.find(hostId) ?: return
         val pending = connections[hostId] ?: return
         val problem = pending.state.problem ?: return
-        if (!current.viaSsh || pending.target != current || fingerprint.isBlank() ||
+        val pinTarget = if (problem.jumpHost) current.jumpHostId.takeIf { it.isNotBlank() }?.let(store::find) ?: return else current
+        if (!pinTarget.viaSsh || pending.target != current || fingerprint.isBlank() ||
             problem.detail != fingerprint ||
             problem.trouble !in setOf(Trouble.SshHostKeyUnknown, Trouble.SshHostKeyChanged)) return
-        saveHost(current.copy(sshHostKey = fingerprint))
+        if (pinTarget.id == current.id) {
+            saveHost(current.copy(sshHostKey = fingerprint))
+        } else {
+            store.upsert(pinTarget.copy(sshHostKey = fingerprint))
+            hosts.value = store.list()
+            restartConnection(current)
+        }
         connect(store.find(hostId) ?: return)
     }
 
@@ -494,6 +515,10 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
     fun connect(target: SavedHost) {
         // A menu callback may hold an old host object after an edit or deletion.
         val saved = store.find(target.id) ?: return
+        if (isJumpOnly(saved.id)) {
+            stopConnection(saved.id)
+            return
+        }
         store.setMonitoringEnabled(saved.id, true)
         ensureConnected(saved)
         updateWatchNotification()
@@ -506,7 +531,8 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
         val previousSession = store.lastSession(target.id)
         val settings = store.tailscale()
         val endpoint = target.endpoint()
-        val tailnet = tailnetRoute(target.viaTailscale, settings.mode, settings.enabled)
+        val routeHost = target.jumpHostId.takeIf { target.viaSsh && it.isNotBlank() }?.let(store::find) ?: target
+        val tailnet = tailnetRoute(routeHost.viaTailscale, settings.mode, settings.enabled)
         if (tailnet == TailnetRoute.NeedsBuiltInJoin) {
             publish(c, PocketState(
                 phase = Phase.Failed, endpointLabel = endpoint.label(), sessions = cached,
@@ -547,8 +573,8 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
                 // Running comes before the first netmap, and a MagicDNS name dialed before the
                 // netmap lists that peer fails in the node's DNS: that was the SOCKS error the first
                 // open showed for a moment. Waiting for the peer costs nothing once it is known.
-                if (settled?.backendState == "Running" && !tailscaleBox.awaitPeer(target.host, PEER_READY_MS)) {
-                    Diagnostics.event(CONN_TAG, "${target.host} is not in the netmap yet; dialing anyway")
+                if (settled?.backendState == "Running" && !tailscaleBox.awaitPeer(routeHost.host, PEER_READY_MS)) {
+                    Diagnostics.event(CONN_TAG, "${routeHost.host} is not in the netmap yet; dialing anyway")
                 }
                 port
             } else {
@@ -558,18 +584,35 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
             // The SSH tunnel is per host and outlives a reconnect attempt: only the channels under it
             // come and go. Every Rex connection of this host goes through the same route.
             val ssh = if (target.viaSsh) {
+                val jumpTarget = target.jumpHostId.takeIf { it.isNotBlank() }?.let(store::find)?.takeIf { it.viaSsh }
+                val jump = jumpTarget?.let {
+                    SshSettings(
+                        host = it.host,
+                        port = it.port,
+                        user = it.sshUser,
+                        credentials = SshCredentials(
+                            password = it.sshPassword.takeIf(String::isNotEmpty),
+                            privateKey = it.sshPrivateKey.takeIf(String::isNotEmpty),
+                            passphrase = it.sshPassphrase.takeIf(String::isNotEmpty),
+                        ),
+                        hostKey = it.sshHostKey.takeIf(String::isNotEmpty),
+                        socksPort = if (it.viaTailscale) socksPort else 0,
+                        isJumpHost = true,
+                    )
+                }
                 SshTunnel(
                     SshSettings(
                         host = target.host,
                         port = target.port,
                         user = target.sshUser,
                         credentials = SshCredentials(
-                            password = target.sshPassword.takeIf { it.isNotEmpty() },
-                            privateKey = target.sshPrivateKey.takeIf { it.isNotEmpty() },
-                            passphrase = target.sshPassphrase.takeIf { it.isNotEmpty() },
+                            password = target.sshPassword.takeIf(String::isNotEmpty),
+                            privateKey = target.sshPrivateKey.takeIf(String::isNotEmpty),
+                            passphrase = target.sshPassphrase.takeIf(String::isNotEmpty),
                         ),
-                        hostKey = target.sshHostKey.takeIf { it.isNotEmpty() },
-                        socksPort = socksPort,
+                        hostKey = target.sshHostKey.takeIf(String::isNotEmpty),
+                        socksPort = if (jump == null) socksPort else 0,
+                        jumpHost = jump,
                     ),
                     trace,
                 ).also { c.sshTunnel = it }
@@ -831,11 +874,12 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
         restored = true
         if (tailscale.value.mode == TailscaleMode.BuiltIn && tailscale.value.enabled) startTailnet(tailscale.value)
         val last = store.lastHost()?.let(store::find)
-        hosts.value.filter { store.monitoringEnabled(it.id) }.forEach { ensureConnected(it) }
+        val jumpHostIds = hosts.value.map { it.jumpHostId }.filter(String::isNotBlank).toSet()
+        hosts.value.filter { it.id !in jumpHostIds && store.monitoringEnabled(it.id) }.forEach { ensureConnected(it) }
         updateWatchNotification()
         // An alert or a user tap may already have selected a terminal before this startup effect.
         if (_selectedHostId.value != null || !store.terminalWasOpen() ||
-            last == null || !store.monitoringEnabled(last.id)) return
+            last == null || last.id in jumpHostIds || !store.monitoringEnabled(last.id)) return
         resumeTerminal(last)
     }
 
@@ -848,8 +892,14 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    private fun isJumpOnly(hostId: String): Boolean = store.list().any { it.jumpHostId == hostId }
+
     /** A transport replacement keeps the user's navigation intent, without replaying creates. */
     private fun restartConnection(target: SavedHost) {
+        if (isJumpOnly(target.id)) {
+            stopConnection(target.id)
+            return
+        }
         val resume = _selectedHostId.value == target.id && route.value == Route.Term && store.terminalWasOpen()
         stopConnection(target.id)
         ensureConnected(target)

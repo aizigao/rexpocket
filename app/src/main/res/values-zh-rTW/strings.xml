@@ -29,6 +29,10 @@
     <string name="ssh_key_unreadable">這個檔案讀不出私鑰。</string>
     <string name="ssh_identity_required">登入需要密碼或私鑰。</string>
     <string name="ssh_host_key_trusted">主機金鑰 %1$s</string>
+    <string name="ssh_jump_host">跳板機：%1$s</string>
+    <string name="ssh_jump_direct">直接連線</string>
+    <string name="ssh_jump_unavailable">主機無法使用</string>
+    <string name="ssh_jump_selected">將透過 %1$s 連線。</string>
     <string name="ssh_host_key_title">信任 %1$s？</string>
     <string name="ssh_host_key_unknown_body">這是第一次連線，尚未確認這台機器。它的 SSH 金鑰指紋是：\n\n%1$s\n\n信任前，請與電腦上的金鑰核對，例如 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`。</string>
     <string name="ssh_host_key_changed_body">這台機器回傳的金鑰與已儲存的不一致：\n\n%1$s\n\n可能是重裝系統或更換了金鑰，也可能有人在冒充這台機器。只有在確認金鑰確實變更時才信任。</string>
@@ -281,6 +285,7 @@
     <string name="theme_pure_black">純黑（AMOLED）</string>
     <string name="theme_solarized_light">Solarized 淺色</string>
     <string name="theme_tokyo_night">Tokyo Night</string>
+    <string name="theme_catppuccin_mocha">Catppuccin Mocha</string>
 
     <string name="compose_toggle">訊息輸入框</string>
     <string name="compose_hint">向 %1$s 傳送訊息</string>

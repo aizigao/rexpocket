@@ -38,7 +38,7 @@ enum class Trouble {
     Other,
 }
 
-data class Problem(val trouble: Trouble, val detail: String?)
+data class Problem(val trouble: Trouble, val detail: String?, val jumpHost: Boolean = false)
 
 /** An action failed while the connection itself is fine. [id] tells two equal failures apart. */
 data class Notice(val id: Long, val problem: Problem)
@@ -73,6 +73,7 @@ fun Throwable.toProblem(): Problem {
         return Problem(
             if (ssh.changed) Trouble.SshHostKeyChanged else Trouble.SshHostKeyUnknown,
             ssh.fingerprint,
+            ssh.jumpHost,
         )
     }
     chain.firstOrNull { it is SshAuthException }?.let { error ->

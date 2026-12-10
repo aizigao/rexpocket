@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -76,6 +78,8 @@ internal fun HostDialog(
     var password by remember { mutableStateOf(initial?.sshPassword.orEmpty()) }
     var privateKey by remember { mutableStateOf(initial?.sshPrivateKey.orEmpty()) }
     var passphrase by remember { mutableStateOf(initial?.sshPassphrase.orEmpty()) }
+    var jumpHostId by remember { mutableStateOf(initial?.jumpHostId.orEmpty()) }
+    var jumpMenuExpanded by remember { mutableStateOf(false) }
     var useKey by remember { mutableStateOf(!initial?.sshPrivateKey.isNullOrEmpty()) }
     val parsed = remember(address) { HostAddressParser.parse(address) }
     val ssh = parsed?.viaSsh == true
@@ -121,6 +125,7 @@ internal fun HostDialog(
             sshPrivateKey = if (useKey) privateKey else "",
             sshPassphrase = if (useKey) passphrase else "",
             sshHostKey = pinned,
+            jumpHostId = jumpHostId,
         )
     }
 
@@ -238,6 +243,38 @@ internal fun HostDialog(
                             fontSize = TextStyles.label,
                         )
                     }
+                    if (jumpHostId.isNotBlank()) {
+                        val selectedJump = existingHosts.firstOrNull { it.id == jumpHostId }
+                        Text(
+                            stringResource(R.string.ssh_jump_selected, selectedJump?.label ?: stringResource(R.string.ssh_jump_unavailable)),
+                            color = Colors.muted,
+                            fontSize = TextStyles.label,
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { jumpMenuExpanded = true }) {
+                            Text(
+                                stringResource(
+                                    R.string.ssh_jump_host,
+                                    existingHosts.firstOrNull { it.id == jumpHostId }?.label
+                                        ?: stringResource(R.string.ssh_jump_direct),
+                                ),
+                                color = Colors.accent,
+                            )
+                        }
+                        DropdownMenu(expanded = jumpMenuExpanded, onDismissRequest = { jumpMenuExpanded = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.ssh_jump_direct)) },
+                                onClick = { jumpHostId = ""; jumpMenuExpanded = false },
+                            )
+                            existingHosts.filter { it.viaSsh && it.id != initial?.id && it.jumpHostId.isBlank() }.forEach { candidate ->
+                                DropdownMenuItem(
+                                    text = { Text(candidate.label) },
+                                    onClick = { jumpHostId = candidate.id; jumpMenuExpanded = false },
+                                )
+                            }
+                        }
+                    }
                     if (pinned.isNotBlank()) {
                         Text(stringResource(R.string.ssh_host_key_trusted, pinned), color = Colors.muted, fontSize = TextStyles.label)
                     }
@@ -303,6 +340,7 @@ internal fun asSavedHost(
     sshPrivateKey: String = "",
     sshPassphrase: String = "",
     sshHostKey: String = "",
+    jumpHostId: String = "",
 ) = SavedHost(
     id = initial?.id ?: HostStore.newId(),
     label = label.trim().ifBlank { parsed.host },
@@ -315,6 +353,7 @@ internal fun asSavedHost(
     sshPrivateKey = if (parsed.viaSsh) sshPrivateKey else "",
     sshPassphrase = if (parsed.viaSsh) sshPassphrase else "",
     sshHostKey = if (parsed.viaSsh) sshHostKey else "",
+    jumpHostId = if (parsed.viaSsh) jumpHostId else "",
 )
 
 private val ADDRESS_EXAMPLES = listOf(

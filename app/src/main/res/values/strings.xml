@@ -29,6 +29,10 @@
     <string name="ssh_key_unreadable">That file could not be read as a key.</string>
     <string name="ssh_identity_required">A password or a private key is needed to sign in.</string>
     <string name="ssh_host_key_trusted">Host key %1$s</string>
+    <string name="ssh_jump_host">Jump through: %1$s</string>
+    <string name="ssh_jump_direct">Direct</string>
+    <string name="ssh_jump_unavailable">unavailable host</string>
+    <string name="ssh_jump_selected">Uses %1$s as the SSH jump host.</string>
     <string name="ssh_host_key_title">Trust %1$s?</string>
     <string name="ssh_host_key_unknown_body">This is the first connection, so the machine has not been confirmed. Its SSH key has this fingerprint:\n\n%1$s\n\nCompare it with the key on the computer, as in `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`, before trusting it.</string>
     <string name="ssh_host_key_changed_body">The machine answered with a different key than the one saved for it:\n\n%1$s\n\nThat can be a reinstall or a new key, but it can also be someone impersonating the machine. Trust it only if you know the key changed.</string>
@@ -285,6 +289,7 @@
     <string name="theme_pure_black">Pure Black (AMOLED)</string>
     <string name="theme_solarized_light">Solarized Light</string>
     <string name="theme_tokyo_night">Tokyo Night</string>
+    <string name="theme_catppuccin_mocha">Catppuccin Mocha</string>
 
     <string name="compose_toggle">Compose input</string>
     <string name="compose_hint">Message %1$s</string>
