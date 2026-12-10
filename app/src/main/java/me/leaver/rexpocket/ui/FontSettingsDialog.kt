@@ -122,6 +122,7 @@ internal fun FontSettingsDialog(
             for (font in FontCatalog.fonts) {
                 val downloaded = font.id in state.available
                 val detail = when {
+                    font.bundledAsset != null -> stringResource(R.string.terminal_font_included)
                     state.downloading == font.id -> stringResource(R.string.terminal_font_downloading, (state.progress * 100).toInt())
                     downloaded -> stringResource(R.string.terminal_font_saved)
                     else -> stringResource(R.string.terminal_font_download, font.downloadMb)
@@ -132,7 +133,7 @@ internal fun FontSettingsDialog(
                     selected = state.selected == font.id,
                     enabled = enabled,
                     removeLabel = R.string.terminal_font_delete_download,
-                    onRemove = if (downloaded) ({ onRemove(font.id) }) else null,
+                    onRemove = if (downloaded && font.bundledAsset == null) ({ onRemove(font.id) }) else null,
                     onSelect = { onSelect(font.id) },
                 )
             }

@@ -8,10 +8,11 @@
     <string name="terminal_font_system_detail">使用裝置內建的字型</string>
     <string name="terminal_font_download">約 %1$d MB · 來自 GitHub</string>
     <string name="terminal_font_saved">已下載 · 可離線使用</string>
+    <string name="terminal_font_included">已內建 · 可離線使用</string>
     <string name="terminal_font_loading">正在載入已儲存字型…</string>
     <string name="terminal_font_downloading">正在下載… %1$d%%</string>
     <string name="terminal_font_download_failed">字型下載或載入失敗。點按該字型重試。</string>
-    <string name="terminal_font_credit">JetBrains Mono · SIL 開放字型授權 1.1</string>
+    <string name="terminal_font_credit">Maple Mono NF CN · SIL 開放字型授權 1.1 · Nerd Fonts</string>
     <string name="terminal_font_import">匯入字型檔案…</string>
     <string name="terminal_font_importing">正在匯入字型…</string>
     <string name="terminal_font_imported">已匯入 · 可離線使用</string>

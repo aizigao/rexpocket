@@ -33,7 +33,8 @@ internal class TerminalFontController(
     private val scope: CoroutineScope,
 ) {
     private val fontRoot = File(app.filesDir, "terminal-fonts")
-    private val fontFiles = FontCatalog.fonts.associate { it.id to FontFiles(fontRoot, it) }
+    private val fontFiles = FontCatalog.fonts.filter { it.bundledAsset == null }
+        .associate { it.id to FontFiles(fontRoot, it) }
     private val importedFonts = ImportedFonts(File(fontRoot, "imported"))
     private val fontFaces = mutableMapOf<String, Typeface>()
 
@@ -44,14 +45,16 @@ internal class TerminalFontController(
         scope.launch {
             val saved = store.terminalFont()
             val (restored, face) = withContext(Dispatchers.IO) {
-                val available = fontFiles.filterValues { it.available() }.keys.toSet()
+                val bundled = FontCatalog.fonts.filter { it.bundledAsset != null }.map { it.id }
+                val available = fontFiles.filterValues { it.available() }.keys + bundled
                 val imported = importedFonts.list()
                 val savedImport = imported.firstOrNull { it.id == saved }
                 val font = FontCatalog.find(saved)
                 val face = runCatching {
                     when {
                         savedImport != null -> importedFonts.load(savedImport)
-                        font != null && saved in available -> downloadedTypeface(fontFiles.getValue(saved).directory, font)
+                        font != null && saved in available -> font.bundledAsset?.let { Typeface.createFromAsset(app.assets, it) }
+                            ?: downloadedTypeface(fontFiles.getValue(saved).directory, font)
                         else -> null
                     }
                 }.getOrNull()
@@ -89,11 +92,13 @@ internal class TerminalFontController(
         val imported = state.imported.firstOrNull { it.id == id }
         if (font == null && imported == null) return
         val failure = if (font != null) TerminalFontError.DownloadFailed else TerminalFontError.Unreadable
-        val downloading = font?.id?.takeIf { it !in state.available }
+        val downloading = font?.takeIf { it.bundledAsset == null && it.id !in state.available }?.id
         change(failure, downloading = downloading) {
             val face = fontFaces[id] ?: withContext(Dispatchers.IO) {
                 if (font == null) {
                     importedFonts.load(checkNotNull(imported))
+                } else if (font.bundledAsset != null) {
+                    Typeface.createFromAsset(app.assets, font.bundledAsset)
                 } else {
                     val files = fontFiles.getValue(id).install(progress = { progress ->
                         // A previously available family may be downloaded again if its files are damaged.
