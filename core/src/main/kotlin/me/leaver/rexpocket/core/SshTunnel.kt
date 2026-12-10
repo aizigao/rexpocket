@@ -42,15 +42,18 @@ data class SshSettings(
     val user: String,
     val credentials: SshCredentials = SshCredentials(),
     val hostKey: String? = null,
-    /** The app's own Tailscale SOCKS port, or 0 when the phone's own network reaches the host. */
+    /** The app's own Tailscale SOCKS port, or 0 when the phone's network reaches the host. */
     val socksPort: Int = 0,
+    /** An authenticated SSH host that can reach this host on its private address. */
+    val jumpHost: SshSettings? = null,
+    val isJumpHost: Boolean = false,
 )
 
 /** Something SSH could not do. The UI turns these into its own words. */
 open class SshException(message: String, cause: Throwable? = null) : IOException(message, cause)
 
 /** The machine is not the one that was trusted before, or it has not been trusted yet. */
-class SshHostKeyException(val fingerprint: String, val changed: Boolean) :
+class SshHostKeyException(val fingerprint: String, val changed: Boolean, val jumpHost: Boolean = false) :
     SshException(
         if (changed) "The host key changed to $fingerprint" else "The host key $fingerprint has not been confirmed",
     ),
@@ -94,6 +97,8 @@ class SshTunnel(
     private val closed = AtomicBoolean(false)
     private val lock = Any()
     private var session: Session? = null
+    private val jumpTunnel = settings.jumpHost?.let { SshTunnel(it.copy(isJumpHost = true), trace) }
+    @Volatile private var forwardedPort: Int? = null
     @Volatile private var hostKey: String? = null
     @Volatile private var lastFailure: SshException? = null
     @Volatile private var client: OkHttpClient? = null
@@ -124,7 +129,7 @@ class SshTunnel(
      * The last transport failure, when OkHttp reduced it to "exhausted all routes" and lost the
      * reason. A missing `rex`, a refused key or a changed host key still reaches the screen.
      */
-    fun lastFailure(): SshException? = lastFailure
+    fun lastFailure(): SshException? = lastFailure ?: jumpTunnel?.lastFailure()
 
     /**
      * Opens one exec channel to `rex __internal dial-stdio`. The session is shared by every channel;
@@ -185,7 +190,11 @@ class SshTunnel(
             },
         )
         next.setHostKeyRepository(HostKeys())
-        next.setSocketFactory(TunnelSocketFactory())
+        if (jumpTunnel != null) {
+            next.setSocketFactory(LoopbackSocketFactory(jumpTunnel.forward(settings.host, settings.port)))
+        } else {
+            next.setSocketFactory(TunnelSocketFactory())
+        }
         if (!credentials.password.isNullOrEmpty()) {
             next.setPassword(credentials.password.toByteArray(Charsets.UTF_8))
             next.setUserInfo(Passwords(credentials.password, credentials.passphrase))
@@ -198,7 +207,11 @@ class SshTunnel(
             next.disconnect()
             if (seen != null && seen != settings.hostKey) {
                 trace("ssh: ${settings.host}: host key ${if (settings.hostKey == null) "not confirmed" else "changed"}")
-                throw SshHostKeyException(seen, changed = !settings.hostKey.isNullOrBlank()).also { lastFailure = it }
+                throw SshHostKeyException(
+                    seen,
+                    changed = !settings.hostKey.isNullOrBlank(),
+                    jumpHost = settings.isJumpHost,
+                ).also { lastFailure = it }
             }
             val failure = classify(e)
             trace("ssh: ${settings.user}@${settings.host}:${settings.port} failed after ${elapsed(startedAt)}ms: ${failure.message}")
@@ -208,6 +221,18 @@ class SshTunnel(
         trace("ssh: ${settings.user}@${settings.host}:${settings.port} connected after ${elapsed(startedAt)}ms")
         session = next
         return next
+    }
+
+    /** Opens a local TCP forward through this SSH session. */
+    private fun forward(host: String, port: Int): Int = synchronized(lock) {
+        forwardedPort?.takeIf { session?.isConnected == true }?.let { return@synchronized it }
+        forwardedPort = null
+        val current = connectLocked()
+        try {
+            current.setPortForwardingL("127.0.0.1", 0, host, port).also { forwardedPort = it }
+        } catch (e: JSchException) {
+            throw classify(e).also { lastFailure = it }
+        }
     }
 
     private fun channel(session: Session, timeoutMs: Int, stderr: OutputStream): ChannelExec {
@@ -242,6 +267,7 @@ class SshTunnel(
             session?.disconnect()
             session = null
         }
+        jumpTunnel?.close()
         client?.connectionPool?.evictAll()
     }
 
@@ -263,6 +289,15 @@ class SshTunnel(
             localAddress: InetAddress,
             localPort: Int,
         ): Socket = createSocket().apply { connect(InetSocketAddress(address, port), CONNECT_TIMEOUT_MS) }
+    }
+
+    private inner class LoopbackSocketFactory(private val port: Int) : com.jcraft.jsch.SocketFactory {
+        override fun createSocket(host: String, port: Int): Socket = Socket().apply {
+            connect(InetSocketAddress("127.0.0.1", this@LoopbackSocketFactory.port), CONNECT_TIMEOUT_MS)
+        }
+
+        override fun getInputStream(socket: Socket): InputStream = socket.getInputStream()
+        override fun getOutputStream(socket: Socket): OutputStream = socket.getOutputStream()
     }
 
     /** The machine as seen by JSch: the phone's network, or the app's Tailscale node when asked. */
