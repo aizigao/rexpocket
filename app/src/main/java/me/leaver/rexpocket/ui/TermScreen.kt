@@ -558,6 +558,8 @@ internal fun TermScreen(
                             onKey = { key, own -> press(key, own) },
                             showShift = keyBarShift,
                             showAlt = keyBarAlt,
+                            // Under the screen keyboard every dp of bar is a row the program loses.
+                            compact = imeUp,
                             onNewLine = { press(KeyPress("enter", 0), "shift") },
                             onPaste = { pasteClipboard() },
                             onAttach = { filePicker.launch("*/*") },
