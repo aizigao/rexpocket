@@ -28,71 +28,15 @@ internal fun rememberHardwareKeyboard(): Boolean {
 internal fun keyBarShown(hardwareKeyboard: Boolean, always: Boolean): Boolean = always || !hardwareKeyboard
 
 /**
- * Whether transient bottom chrome (the software keyboard, its animation insets, Compose Input, or
- * the key bar expanding/collapsing) is active and must hold the PTY grid steady. When
- * [resizeOnKeyboard] is enabled for the pane, a settled docked keyboard resizes the grid instead of
- * freezing it, while animation frames and Compose Input still hold the grid steady.
+ * Whether the session header is drawn. The keyboard takes the bottom of the screen and the pane
+ * above it shrinks to what is left; the header would cost rows out of that and hide the program's
+ * top line, so it goes while the keyboard is up.
  */
-internal fun shouldFreezeTerminalGrid(
-    imeVisible: Boolean,
-    imeBottomPx: Int,
-    composeOpen: Boolean,
-    keyBarAnimating: Boolean,
-    keyBarTemporary: Boolean,
-    resizeOnKeyboard: Boolean = false,
-): Boolean {
-    if (composeOpen || keyBarAnimating) return true
-    if (resizeOnKeyboard) return imeVisible != (imeBottomPx > 0)
-    return imeVisible || imeBottomPx > 0 || keyBarTemporary
-}
+internal fun showSessionTopBar(imeUp: Boolean): Boolean = !imeUp
 
 /**
- * Whether the session header and pane bar step aside so a pane that resizes with the software
- * keyboard keeps those rows. Tied to a docked software keyboard ([imeVisible] with non-zero
- * [imeBottomPx]) and [dock] so Compose Input or a hardware keyboard never leaves the screen without
- * navigation or a way to toggle the mode back off.
+ * Whether the pane switcher is drawn. It switches panes rather than typing into one, so it costs
+ * rows the keyboard's pane has none to spare, and only exists at all when there is a choice to
+ * make.
  */
-internal fun shouldHideTerminalChrome(
-    resizeOnKeyboard: Boolean,
-    imeVisible: Boolean,
-    imeBottomPx: Int,
-    dock: Boolean,
-): Boolean = resizeOnKeyboard && dock && imeVisible && imeBottomPx > 0
-
-/**
- * How far the pane slides up while the keyboard covers it. The terminal is not resized for the
- * keyboard - the program would take that as a window change and redraw everything - so the pane is
- * moved instead: only as far as needed to keep the lowest row with content above the keyboard,
- * capped at what the keyboard covers.
- *
- * Content is the lowest of the cursor row, visible Kitty images, and the last row with visible
- * cells. A fresh shell near the top of the pane stays put instead of sliding off the top of the
- * screen, while a full-screen program (`pi`, `htop`, Claude Code) that hides the terminal's cursor
- * and draws down to the bottom still shifts by the full keyboard height.
- *
- * The keyboard is measured from the window's bottom edge, and the pane's own bottom edge is
- * [bottomInsetPx] above it: only the part of the keyboard above that line covers the pane, and
- * moving the pane by more than that covers would hide rows off the top of the screen for nothing.
- *
- * What the pane has to clear is the lowest thing floating over it, which is the dock and not the
- * keyboard's top edge: the dock rises with the keyboard and sits on the last [bottomInsetPx] of the
- * window, so on the terminal screen the inset is the navigation bar alone and the dock's own height
- * is not part of it.
- */
-internal fun imeShift(
-    imePx: Int,
-    paneHeightPx: Int,
-    contentBottomRow: Int? = null,
-    cellHeightPx: Float = 0f,
-    bottomInsetPx: Int = 0,
-): Float {
-    if (imePx <= 0 || paneHeightPx <= 0) return 0f
-    val coveredPx = (imePx - bottomInsetPx).coerceIn(0, paneHeightPx)
-    if (coveredPx <= 0) return 0f
-    val maxShift = coveredPx.toFloat()
-    if (contentBottomRow == null || cellHeightPx <= 0f) return maxShift
-    if (contentBottomRow < 0) return 0f
-    val contentBottomPx = (contentBottomRow + 1) * cellHeightPx
-    val visibleHeightPx = paneHeightPx - coveredPx
-    return (contentBottomPx - visibleHeightPx).coerceIn(0f, maxShift)
-}
+internal fun showPaneBar(paneCount: Int, imeUp: Boolean): Boolean = paneCount > 1 && !imeUp

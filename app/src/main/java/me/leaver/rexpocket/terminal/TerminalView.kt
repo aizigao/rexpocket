@@ -123,9 +123,6 @@ internal class TerminalView(context: Context) : View(context) {
     /** A horizontal swipe; true when it went towards the next pane. */
     var onSwipe: ((forward: Boolean) -> Unit)? = null
 
-    /** Reported when the lowest visible row with content or the cell height changes. */
-    var onContentBoundsChanged: ((contentBottomRow: Int, cellHeightPx: Float) -> Unit)? = null
-
     /**
      * True while the pane is scrolled back into its history, so the screen can offer the way back
      * to the newest output - the one thing scrolled back means it cannot see.
@@ -151,10 +148,6 @@ internal class TerminalView(context: Context) : View(context) {
     private var cellWidth = 1f
     private var cellHeight = 1f
     private var baseline = 0f
-    private var lastReportedFrame: TerminalFrame? = null
-    private var lastReportedBottomRow = Int.MIN_VALUE
-    private var lastReportedCellHeight = -1f
-
     /** What the pane drew last, for the moment a session is being replaced and has nothing yet. */
     private var lastFrame: TerminalFrame? = null
     private var composing = ""
@@ -314,16 +307,6 @@ internal class TerminalView(context: Context) : View(context) {
         lastReportedCellHeight = cellHeight
         callback(bottomRow, cellHeight)
     }
-
-    private fun hiddenTopPx(frame: TerminalFrame): Float {
-        return viewportHiddenTopPx(
-            frameRows = frame.rows,
-            contentBottomRow = frame.contentBottomRow(),
-            cellHeightPx = cellHeight,
-            viewportHeightPx = height,
-        )
-    }
-
     private fun currentFrame(): TerminalFrame? {
         val frame = session?.frame()
         if (frame != null) lastFrame = frame
@@ -344,7 +327,6 @@ internal class TerminalView(context: Context) : View(context) {
         val frame = selection?.frame ?: currentFrame()
         canvas.drawColor(frame?.background ?: theme.background)
         if (frame == null) return
-        reportContentBounds(frame)
         // Reported only when it changes: this runs on every frame, and the screen's state is not
         // worth writing sixty times a second.
         val scrolledBack = !frame.atBottom
