@@ -49,7 +49,7 @@ android {
     buildTypes {
         create("dev") {
             initWith(getByName("debug"))
-            applicationIdSuffix = ".dev"
+            applicationIdSuffix = ".azg"
             buildConfigField("boolean", "SELF_UPDATE", "false")
             matchingFallbacks += "debug"
         }
