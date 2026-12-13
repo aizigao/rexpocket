@@ -1,7 +1,5 @@
 package me.leaver.rexpocket.terminal
 
-import android.os.Handler
-import android.os.Looper
 
 /**
  * One pane's terminal: a libghostty-vt emulator that Rex's output is fed into, and the bytes a
@@ -104,8 +102,6 @@ internal class TerminalSession private constructor(
     private var cached: TerminalFrame? = null
     private var cachedVersion = -1
 
-    private var pendingResize: Runnable? = null
-    private var pendingResizeIsLocal = false
 
     private inline fun <T> withHandle(block: (Long) -> T): T? = synchronized(lock) { if (handle == 0L) null else block(handle) }
 
@@ -408,7 +404,6 @@ internal class TerminalSession private constructor(
     }
 
     companion object {
-        private const val RESIZE_DEBOUNCE_MS = 80L
         private val EMPTY = ByteArray(0)
 
         /** An empty terminal, for a pane that has no snapshot to start from. */

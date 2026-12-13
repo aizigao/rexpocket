@@ -32,6 +32,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.isImeVisible
@@ -353,9 +354,29 @@ internal fun TermScreen(
     // This lets full-screen TUIs reflow into the available area instead of drawing underneath the IME.
     val hardwareKeys = rememberHardwareKeyboard()
     val dock = keyBarShown(hardwareKeys, keyBarWithKeyboard)
-    var bottomPx by remember { mutableIntStateOf(0) }
-    val activeSessionId = view?.sessionId ?: targetSessionId
-    val shown = focused?.id ?: targetBlockId
+    // The keyboard's inset changes on every frame of its slide, and the bar rides that inset so it
+    // stays pinned above the keyboard, while the terminal only takes the settled height. Following
+    // the slide with the pane too would shrink it in twenty steps, re-clipping the program's screen
+    // at each one, which is what makes a keyboard toggle look like it is dragging the terminal.
+    var barPx by remember { mutableIntStateOf(0) }
+    var barSettledPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(barPx) {
+        if (barPx == barSettledPx) return@LaunchedEffect
+        delay(BAR_SETTLE_MS)
+        barSettledPx = barPx
+    }
+    var imePx by remember { mutableIntStateOf(0) }
+    var imeSettledPx by remember { mutableIntStateOf(0) }
+    LaunchedEffect(imePx) {
+        if (imePx == imeSettledPx) return@LaunchedEffect
+        delay(BAR_SETTLE_MS)
+        imeSettledPx = imePx
+    }
+    // The inset itself is read per frame while the keyboard slides; only its settled value reaches
+    // the terminal's padding.
+    val imeNow = WindowInsets.ime.getBottom(LocalDensity.current)
+    LaunchedEffect(imeNow) { imePx = imeNow }
+    val shown = focused?.id
     val density = LocalDensity.current
     val showKeyBar = dock && (imeUp || composeOpen || keyBarWithKeyboard)
     val keyBarTransition = remember { MutableTransitionState(showKeyBar) }
@@ -379,11 +400,7 @@ internal fun TermScreen(
     )
 
     Box(Modifier.fillMaxSize().background(Colors.terminal).statusBarsPadding().navigationBarsPadding()) {
-        Column(
-            Modifier.fillMaxSize()
-                .imePadding()
-                .padding(bottom = with(density) { bottomPx.toDp() }),
-        ) {
+        Column(Modifier.fillMaxSize().padding(bottom = with(density) { barSettledPx.toDp() })) {
             if (showSessionTopBar(imeUp)) {
                 SessionTopBar(
                     state = state,
@@ -434,7 +451,8 @@ internal fun TermScreen(
                         // Resize the terminal to the visible area above the keyboard. Full-screen TUIs
                         // must receive this reduced grid instead of drawing rows underneath the IME.
                         modifier = Modifier.fillMaxSize()
-                            .padding(horizontal = 3.dp, vertical = 2.dp),
+                            .padding(horizontal = 3.dp, vertical = 2.dp)
+                            .padding(bottom = with(density) { imeSettledPx.toDp() }),
                     )
                 }
                 Column(
@@ -462,7 +480,7 @@ internal fun TermScreen(
         // reading space, unless Compose Input is open or "Always shown" is enabled in Settings.
         val composeTarget = if (view != null && tab != null) tabTitle(view, tab, state).text else stringResource(R.string.app_name)
         Box(Modifier.align(Alignment.BottomCenter).imePadding()) {
-            Column(Modifier.onSizeChanged { bottomPx = it.height }) {
+            Column(Modifier.onSizeChanged { barPx = it.height }) {
                 if (composeOpen) {
                     ReachableWidth {
                         ComposeInputBar(
@@ -1493,5 +1511,8 @@ internal fun SingleLineLabel(
 
 /** How long a failed action stays on the terminal screen. */
 internal const val NOTICE_MS = 4_000L
+
+/** Quiet time that marks the end of the keyboard's slide, before the pane takes its new height. */
+private const val BAR_SETTLE_MS = 90L
 
 internal val GENERATED_WINDOW_LABEL = Regex("Window [0-9a-f]{6,}")

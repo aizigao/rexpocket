@@ -66,7 +66,9 @@ internal class TerminalView(context: Context) : View(context) {
             // Image ids belong to one emulator; a new session's image 1 is another picture.
             dropBitmaps()
             value?.let {
-                it.onChanged = { postInvalidateOnAnimation() }
+                // A resize in flight is worth no repaint: the frames still arriving describe the old
+                // grid, and painting them one after another is the flicker the keyboard causes.
+                it.onChanged = { if (gridSettled()) postInvalidateOnAnimation() }
                 it.selection = { selection?.text().orEmpty() }
                 it.theme = theme
             }
@@ -158,6 +160,10 @@ internal class TerminalView(context: Context) : View(context) {
     private var selectionDrag = false
     private var lastScrollAt = 0L
     private var lastScrolledBack = false
+    private var settling: Runnable? = null
+    /** The grid asked of the session, while the frames on screen still describe the old one. */
+    private var awaitingGrid: Pair<Int, Int>? = null
+    private var awaitingSince = 0L
     // -1 until the first frame: an offset nobody has seen yet is not movement.
     private var lastScrollOffset = -1
     private val glyphs = CharArray(512)
@@ -288,13 +294,45 @@ internal class TerminalView(context: Context) : View(context) {
         postInvalidateOnAnimation()
     }
 
-    private fun fitGrid(immediate: Boolean = true) {
-        if (gridFrozen) return
+    /**
+     * Asks for the grid the view's size allows, once the height has stopped moving. The chrome
+     * around the pane animates its own height, and a reflow per animation frame is what makes a
+     * keyboard toggle look like it is stretching the program's screen.
+     */
+    private fun fitGrid() {
+        if (keyboardVisible) return
         val active = session ?: return
         if (width <= 0 || height <= 0) return
         val columns = max(1, floor(width / cellWidth).toInt())
         val rows = max(1, floor(height / cellHeight).toInt())
-        active.resize(columns, rows, cellWidth.roundToInt(), cellHeight.roundToInt(), immediate = immediate)
+        if (active.columns == columns && active.rows == rows) return
+        awaitingGrid = columns to rows
+        awaitingSince = SystemClock.uptimeMillis()
+        settling?.let(::removeCallbacks)
+        val apply = Runnable {
+            settling = null
+            session?.resize(columns, rows, cellWidth.roundToInt(), cellHeight.roundToInt())
+        }
+        settling = apply
+        postDelayed(apply, GRID_SETTLE_MS)
+    }
+
+    /**
+     * Whether the screen may be repainted: true once a frame for the requested grid has arrived, or
+     * once waiting longer would show staleness of its own.
+     */
+    private fun gridSettled(): Boolean {
+        val want = awaitingGrid ?: return true
+        val frame = session?.frame()
+        if (frame != null && frame.columns == want.first && frame.rows == want.second) {
+            awaitingGrid = null
+            return true
+        }
+        if (SystemClock.uptimeMillis() - awaitingSince > GRID_HOLD_MAX_MS) {
+            awaitingGrid = null
+            return true
+        }
+        return false
     }
 
     private fun reportContentBounds(frame: TerminalFrame) {
@@ -327,8 +365,6 @@ internal class TerminalView(context: Context) : View(context) {
         val frame = selection?.frame ?: currentFrame()
         canvas.drawColor(frame?.background ?: theme.background)
         if (frame == null) return
-        // Reported only when it changes: this runs on every frame, and the screen's state is not
-        // worth writing sixty times a second.
         val scrolledBack = !frame.atBottom
         if (scrolledBack != lastScrolledBack) {
             lastScrolledBack = scrolledBack
@@ -887,6 +923,10 @@ internal class TerminalView(context: Context) : View(context) {
         const val WHEEL_LINES = 3
         const val FAINT_ALPHA = 150
         const val SCROLLBAR_MS = 900L
+        /** Quiet time that ends the chrome's animation, as far as resizing is concerned. */
+        const val GRID_SETTLE_MS = 120L
+        /** Longest a repaint is held back for a resize the server never answers. */
+        const val GRID_HOLD_MAX_MS = 500L
         const val COMBINING_ACCENT = Int.MIN_VALUE
         const val DELETE = 0x7f
     }
