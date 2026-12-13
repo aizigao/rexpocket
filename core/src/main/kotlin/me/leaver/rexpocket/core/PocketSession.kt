@@ -115,6 +115,7 @@ class PocketSession(
     private val uploadClientFactory: () -> RexClient = { RexClient(httpFactory(), apiRevision = FileUpload.API_REVISION) },
     /** Optional shared cap on simultaneous control handshakes across monitored hosts. */
     private val dialLimiter: Semaphore? = null,
+    private val terminalDataSaver: () -> Boolean = { false },
     private val clientFactory: () -> RexClient = { RexClient(httpFactory()) },
 ) {
     private val _state = MutableStateFlow(PocketState(sessions = cachedSessions))
@@ -886,10 +887,16 @@ class PocketSession(
 
     private fun enqueueWrite(text: String, target: Pair<String, String> = requireBlock()): CompletableDeferred<Unit> {
         val (sid, block) = target
+        val started = System.nanoTime()
         return enqueueInput(
             TERMINAL_WRITE,
             JSONObject().put("session_id", sid).put("block_id", block).put("args", JSONObject().put("data", text)),
-        )
+        ).also { result ->
+            if (terminalDataSaver()) result.invokeOnCompletion { cause ->
+                val ms = (System.nanoTime() - started) / 1_000_000
+                trace("terminal input ${if (cause == null) "acknowledged" else "failed (${cause.javaClass.simpleName})"} after ${ms}ms")
+            }
+        }
     }
 
     /** Queues an input RPC behind everything typed before it; the result completes once Rex has it. */
@@ -1617,7 +1624,7 @@ class PocketSession(
                             sizeLoop(sid, blockId)
                         }
                     }
-                    val stream = TerminalStream(endpoint, httpFactory, trace) { ticket(sid, blockId) }
+                    val stream = TerminalStream(endpoint, httpFactory, trace, dataSaver = terminalDataSaver) { ticket(sid, blockId) }
                     streams += stream
                     try {
                         stream.feeds().collect { emit(it) }

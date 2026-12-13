@@ -412,6 +412,9 @@ internal class TerminalView(context: Context) : View(context) {
         canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         for (image in images) {
             if (image.layer != layer || image.width <= 0 || image.height <= 0) continue
+            val left = (image.column * frame.cellWidthPx + image.offsetX) * scaleX
+            val top = (image.row * frame.cellHeightPx + image.offsetY) * scaleY
+            imageTarget.set(left, top, left + image.width * scaleX, top + image.height * scaleY)
             val bitmap = bitmapFor(image) ?: continue
             val sw = if (image.sourceWidth > 0) image.sourceWidth else bitmap.width
             val sh = if (image.sourceHeight > 0) image.sourceHeight else bitmap.height

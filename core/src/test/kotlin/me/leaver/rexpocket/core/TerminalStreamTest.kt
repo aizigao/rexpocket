@@ -8,6 +8,15 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -20,6 +29,44 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /** The terminal stream against a real Rex: a snapshot of the pane, then its output as it comes. */
 class TerminalStreamTest {
+    @Test
+    fun aFilteredConnectionReopensWithAFreshTicket() {
+        MockWebServer().use { server ->
+            val handshakes = java.util.concurrent.LinkedBlockingQueue<ByteString>()
+            for (word in listOf("first output", "second output")) {
+                val payload = java.io.ByteArrayOutputStream().apply {
+                    write(1)
+                    java.util.zip.GZIPOutputStream(this).use { it.write(word.encodeToByteArray()) }
+                }.toByteArray()
+                server.enqueue(MockResponse().addHeader("X-Rexcap-Fresh", "1")
+                    .addHeader("X-Rexcap-Encoding", "gzip-frame-v1").withWebSocketUpgrade(
+                    object : WebSocketListener() {
+                        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+                            handshakes.add(bytes)
+                            webSocket.send(ByteArray(32).also { it[0] = 0x81.toByte() }.toByteString())
+                            webSocket.send(payload.toByteString())
+                            webSocket.close(1000, "reopen")
+                        }
+                    },
+                ))
+            }
+            val tickets = AtomicInteger()
+            val stream = TerminalStream(Endpoint(server.hostName, server.port, plaintext = true), { RexClient.defaultHttp() }, dataSaver = { true }) {
+                Base64.getUrlEncoder().encodeToString(ByteArray(16) { tickets.incrementAndGet().toByte() })
+            }
+            try {
+                val output = runBlocking {
+                    withTimeout(5_000) { stream.feeds().filterIsInstance<TerminalFeed.Output>().take(2).toList() }
+                }
+                assertEquals(listOf("first output", "second output"), output.map { it.bytes.decodeToString() })
+                assertEquals(listOf(1.toByte(), 1.toByte()), handshakes.map { it[0] })
+                repeat(2) { assertEquals("3", server.takeRequest().getHeader("X-Rexcap-Fresh")) }
+            } finally {
+                stream.close()
+            }
+        }
+    }
+
     @Test
     fun theStreamStartsWithASnapshotAndThenCarriesOutput() {
         val endpoint = Endpoint(

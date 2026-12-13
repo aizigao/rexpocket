@@ -355,4 +355,8 @@
     <string name="voice_typing_note">允許 Gboard 顯示麥克風。鍵盤可能會學習終端機輸入的內容，包括密碼等敏感資訊。</string>
     <string name="autocorrect">自動修正</string>
     <string name="autocorrect_note">允許鍵盤對終端機輸入進行自動修正。關閉後會在輸入指令時要求鍵盤停用建議與自動修正。</string>
+    <string name="terminal_data_saver">終端省流模式</string>
+    <string name="terminal_data_saver_description">遠端安裝 rexcap 後，可減少連線時傳輸的歷史記錄和圖片資料；適合網路較慢或流量有限時開啟。</string>
+    <string name="terminal_data_saver_on">已開啟</string>
+    <string name="terminal_data_saver_off">已關閉</string>
 </resources>

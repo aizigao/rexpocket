@@ -260,12 +260,10 @@ class HostStore(context: Context) {
 
     fun resizeTerminalOnKeyboard(hostId: String, sessionId: String, paneId: String): Boolean =
         paneId in decodeResizePanes(prefs.getString(resizePanesKey(hostId), null))[sessionId].orEmpty()
+    fun terminalDataSaver(): Boolean = prefs.getBoolean("terminal_data_saver", false)
 
-    fun setResizeTerminalOnKeyboard(hostId: String, sessionId: String, paneId: String, enabled: Boolean) {
-        val updated = updateResizePanes(prefs.getString(resizePanesKey(hostId), null), sessionId, paneId, enabled)
-        prefs.edit().apply {
-            if (updated == null) remove(resizePanesKey(hostId)) else putString(resizePanesKey(hostId), updated)
-        }.apply()
+    fun setTerminalDataSaver(on: Boolean) {
+        prefs.edit().putBoolean("terminal_data_saver", on).apply()
     }
 
     fun fontScale(): Float = prefs.getFloat(KEY_FONT, 1f)

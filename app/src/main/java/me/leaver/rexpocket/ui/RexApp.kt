@@ -90,6 +90,7 @@ fun RexPocketApp(model: RexViewModel) {
     val keyBarShift by model.keyBarShift.collectAsState()
     val keyBarAlt by model.keyBarAlt.collectAsState()
     val keyboardDoubleTap by model.keyboardDoubleTap.collectAsState()
+    val terminalDataSaver by model.terminalDataSaver.collectAsState()
     val keyBar by model.keyBar.collectAsState()
     val upload by model.upload.collectAsState()
     val update by model.update.collectAsState()
@@ -381,6 +382,8 @@ fun RexPocketApp(model: RexViewModel) {
                 onKeyBarAlt = model::setKeyBarAlt,
                 keyBar = keyBar,
                 onKeyBar = model::setKeyBar,
+                terminalDataSaver = terminalDataSaver,
+                onTerminalDataSaver = model::setTerminalDataSaver,
                 onFontSettings = { fontSettingsOpen = true },
                 clipboardReadPolicy = clipboardReadPolicy,
                 onClipboardReadPolicy = model::setClipboardReadPolicy,

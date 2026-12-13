@@ -100,6 +100,8 @@ internal fun SettingsSheet(
     /** True when the key bar is kept on screen with a keyboard attached, which is not the default. */
     keyBar: Boolean,
     onKeyBar: (Boolean) -> Unit,
+    terminalDataSaver: Boolean,
+    onTerminalDataSaver: (Boolean) -> Unit,
     onFontSettings: () -> Unit,
     clipboardReadPolicy: ClipboardReadPolicy,
     onClipboardReadPolicy: (ClipboardReadPolicy) -> Unit,
@@ -254,14 +256,16 @@ internal fun SettingsSheet(
                         )
                     }
                 }
-                val voiceLabel = stringResource(R.string.voice_typing)
-                if (matchesVoiceTypingSearch(query, voiceLabel)) {
+                val dataSaverLabel = stringResource(R.string.terminal_data_saver)
+                if (dataSaverLabel.lowercase().contains(query)) {
                     add {
                         CategoryNavRow(
-                            label = voiceLabel,
-                            icon = R.drawable.ic_keyboard,
-                            detail = stringResource(if (voiceTyping) R.string.filter_on else R.string.filter_off),
-                            onClick = { page = SettingsPage.Keyboard; search = "" },
+                            label = dataSaverLabel,
+                            icon = R.drawable.ic_bolt,
+                            detail = stringResource(
+                                if (terminalDataSaver) R.string.terminal_data_saver_on else R.string.terminal_data_saver_off,
+                            ),
+                            onClick = { page = SettingsPage.Terminal; search = "" },
                         )
                     }
                 }
@@ -479,6 +483,17 @@ internal fun SettingsSheet(
                 }
 
                 SettingsPage.Terminal -> {
+                    Group(stringResource(R.string.terminal_data_saver_description)) {
+                        SheetItem(
+                            label = stringResource(R.string.terminal_data_saver),
+                            icon = R.drawable.ic_bolt,
+                            detail = stringResource(
+                                if (terminalDataSaver) R.string.terminal_data_saver_on else R.string.terminal_data_saver_off,
+                            ),
+                            keepOpen = true,
+                            onClick = { onTerminalDataSaver(!terminalDataSaver) },
+                        )
+                    }
                     Group {
                         SheetItem(
                             label = stringResource(R.string.terminal_font_title),

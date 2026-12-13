@@ -19,6 +19,9 @@ import okhttp3.WebSocketListener
 import okio.ByteString
 import okio.ByteString.Companion.toByteString
 import java.util.Base64
+import java.io.ByteArrayInputStream
+import java.io.IOException
+import java.util.zip.GZIPInputStream
 
 /**
  * One terminal's bytes from Rex: a WebSocket on `/api/data` carrying a `GHOSTSNP` snapshot of the
@@ -34,10 +37,12 @@ class TerminalStream(
     private val httpFactory: () -> OkHttpClient,
     /** Diagnostics: each connection, how its handshake went and why it ended. */
     private val trace: (String) -> Unit = {},
+    private val dataSaver: () -> Boolean = { false },
     private val ticket: suspend () -> String,
 ) {
     /** Stream bytes handed over so far: what a RESUME tells Rex it does not need again. */
     @Volatile private var received = 0L
+    private var freshOnly = false
     @Volatile private var resumeToken: ByteString? = null
     @Volatile private var active: WebSocket? = null
     @Volatile private var stopped = false
@@ -105,8 +110,9 @@ class TerminalStream(
                             // A stream that carries bytes is a stream that worked: what failed
                             // before it must not count against how often this one may start over.
                             attempt = 0
-                            received += frame.bytes.size
-                            for (feed in decoder.feed(frame.bytes)) emit(feed)
+                            val bytes = if (frame.saverEncoding) decodeSaverFrame(frame.bytes) else frame.bytes
+                            received += bytes.size
+                            for (feed in decoder.feed(bytes)) emit(feed)
                         }
                         is Frame.Closed -> throw frame.cause ?: DroppedStream("The terminal stream ended")
                     }
@@ -157,11 +163,15 @@ class TerminalStream(
         val request = Request.Builder()
             .url(endpoint.ws("/api/data"))
             .header("Sec-WebSocket-Protocol", PROTOCOL)
+            .apply { if (hello[0] == OP_HELLO.toByte()) header("X-Rexcap-Fresh", if (dataSaver()) "3" else "1") }
             .build()
         val ws = httpFactory().newWebSocket(request, listener(hello, welcome, frames))
         active = ws
         try {
-            return welcome.await()
+            val connected = welcome.await()
+            if (hello[0] == OP_HELLO.toByte()) received = 0
+            freshOnly = connected.freshOnly
+            return connected
         } catch (e: CancellationException) {
             ws.cancel()
             throw e
@@ -179,7 +189,11 @@ class TerminalStream(
         welcome: CompletableDeferred<Connected>,
         frames: Channel<Frame>,
     ) = object : WebSocketListener() {
+        private var freshOnly = false
+        private var saverEncoding = false
         override fun onOpen(webSocket: WebSocket, response: Response) {
+            freshOnly = response.header("X-Rexcap-Fresh") == "1"
+            saverEncoding = freshOnly && response.header("X-Rexcap-Encoding") == "gzip-frame-v1"
             webSocket.send(ByteString.of(*hello))
         }
 
@@ -188,7 +202,7 @@ class TerminalStream(
                 when (val answer = parseWelcome(bytes.toByteArray())) {
                     is Welcome.Ok -> {
                         resumeToken = answer.token
-                        welcome.complete(Connected(webSocket, answer.nonce, frames))
+                        welcome.complete(Connected(webSocket, answer.nonce, frames, freshOnly))
                     }
                     is Welcome.Rejected -> welcome.completeExceptionally(
                         DroppedStream(
@@ -201,7 +215,7 @@ class TerminalStream(
                 }
                 return
             }
-            frames.trySend(Frame.Bytes(bytes.toByteArray()))
+            frames.trySend(Frame.Bytes(bytes.toByteArray(), saverEncoding))
         }
 
         override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -223,7 +237,7 @@ class TerminalStream(
     /** HELLO with a fresh ticket, or RESUME where the last stream stopped. */
     private suspend fun handshake(): ByteArray {
         val token = resumeToken
-        if (token != null && received > 0) return resumeHandshake(token, received)
+        if (!freshOnly && token != null && received > 0) return resumeHandshake(token, received)
         return helloHandshake(Base64.getUrlDecoder().decode(ticket()))
     }
 
@@ -250,10 +264,10 @@ class TerminalStream(
 
     private fun elapsed(since: Long): Long = (System.nanoTime() - since) / 1_000_000
 
-    private class Connected(val webSocket: WebSocket, val nonce: ULong, val frames: Channel<Frame>)
+    private class Connected(val webSocket: WebSocket, val nonce: ULong, val frames: Channel<Frame>, val freshOnly: Boolean)
 
     private sealed interface Frame {
-        class Bytes(val bytes: ByteArray) : Frame
+        class Bytes(val bytes: ByteArray, val saverEncoding: Boolean) : Frame
         class Closed(val cause: Throwable?) : Frame
     }
 
@@ -263,6 +277,12 @@ class TerminalStream(
     }
 
     companion object {
+        internal fun decodeSaverFrame(frame: ByteArray): ByteArray = when (frame.firstOrNull()?.toInt()) {
+            0 -> frame.copyOfRange(1, frame.size)
+            1 -> GZIPInputStream(ByteArrayInputStream(frame, 1, frame.size - 1)).use { it.readBytes() }
+            else -> throw IOException("Invalid RexCap frame encoding")
+        }
+
         /** The subprotocol Rex uses for a terminal's output. */
         const val PROTOCOL = "rex.data.terminal.v1"
 

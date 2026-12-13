@@ -153,6 +153,7 @@ static void on_clipboard_read(GhosttyTerminal terminal, void *userdata,
 static int configure(RpTerminal *t) {
   size_t limit = 65536;
   size_t clip_limit = RP_CLIPBOARD_MAX_BYTES;
+  size_t scrollback_limit = 512u * 1024u;
   int r = ghostty_terminal_set(t->terminal, GHOSTTY_TERMINAL_OPT_USERDATA, t);
   if (r == 0) r = ghostty_terminal_set(t->terminal,
       GHOSTTY_TERMINAL_OPT_UNKNOWN_SEQUENCE, (const void *)unknown);
@@ -170,6 +171,8 @@ static int configure(RpTerminal *t) {
       GHOSTTY_TERMINAL_OPT_CLIPBOARD_READ, (const void *)on_clipboard_read);
   if (r == 0) r = ghostty_terminal_set(t->terminal,
       GHOSTTY_TERMINAL_OPT_CLIPBOARD_WRITE_MAX_BYTES, &clip_limit);
+  if (r == 0) r = ghostty_terminal_set(t->terminal,
+      GHOSTTY_TERMINAL_OPT_SCROLLBACK_MAX_BYTES, &scrollback_limit);
   const GhosttyTerminalData defaults[] = {GHOSTTY_TERMINAL_DATA_COLOR_FOREGROUND_DEFAULT,
       GHOSTTY_TERMINAL_DATA_COLOR_BACKGROUND_DEFAULT};
   const GhosttyTerminalOption color_options[] = {GHOSTTY_TERMINAL_OPT_COLOR_FOREGROUND,

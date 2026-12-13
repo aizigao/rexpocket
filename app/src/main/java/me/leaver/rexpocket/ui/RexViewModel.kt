@@ -321,6 +321,13 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** True when the key bar is kept on screen with a keyboard attached, which is not the default. */
+    val terminalDataSaver = MutableStateFlow(store.terminalDataSaver())
+
+    fun setTerminalDataSaver(enabled: Boolean) {
+        store.setTerminalDataSaver(enabled)
+        terminalDataSaver.value = enabled
+    }
+
     val keyBar = MutableStateFlow(store.keyBarAlways())
     val voiceTyping = MutableStateFlow(store.voiceTyping())
     val autocorrect = MutableStateFlow(store.autocorrect())
@@ -735,6 +742,7 @@ class RexViewModel(app: Application) : AndroidViewModel(app) {
                 cachedSessions = cached,
                 trace = trace,
                 dialLimiter = connections.dialLimiter,
+                terminalDataSaver = { terminalDataSaver.value },
             )
             c.session = s
             c.ready.complete(s)

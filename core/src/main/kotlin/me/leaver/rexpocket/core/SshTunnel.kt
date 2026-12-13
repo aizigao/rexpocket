@@ -357,10 +357,14 @@ class SshTunnel(
         /**
          * `rex server install` puts the binary in `~/.local/bin`, which a non-interactive shell does
          * not always have on its PATH, so the command looks there itself before giving up.
+         *
+         * A `rexcap` in that directory comes first: it stands in front of rex on one terminal stream
+         * and cuts the pane's scrollback out of the snapshot, which is what makes a large pane usable
+         * over a slow link. On a machine without one the rest of the list behaves as before.
          */
         internal const val REMOTE_COMMAND =
-            "exec /bin/sh -c 'command -v rex >/dev/null 2>&1 && exec rex __internal dial-stdio; " +
-                "for p in \"\$HOME/.local/bin/rex\" /usr/local/bin/rex /usr/bin/rex; do " +
+            "exec /bin/sh -c 'for p in \"\$HOME/.local/bin/rexcap\" \"\$HOME/.local/bin/rex\" " +
+                "/usr/local/bin/rex /usr/bin/rex; do " +
                 "if [ -x \"\$p\" ]; then exec \"\$p\" __internal dial-stdio; fi; done; " +
                 "echo \"rex was not found on this machine\" >&2; exit 127'"
     }

@@ -360,4 +360,8 @@
     <string name="voice_typing_note">Allow Gboard to offer its microphone. Your keyboard may learn from terminal input, including secrets.</string>
     <string name="autocorrect">Autocorrect</string>
     <string name="autocorrect_note">Ask the keyboard to autocorrect terminal input. Turn off to disable suggestions and automatic corrections while typing commands.</string>
+    <string name="terminal_data_saver">Terminal data saver</string>
+    <string name="terminal_data_saver_description">With rexcap installed on the remote, reduce scrollback and image data sent when connecting. Useful on slow or metered networks.</string>
+    <string name="terminal_data_saver_on">On</string>
+    <string name="terminal_data_saver_off">Off</string>
 </resources>
