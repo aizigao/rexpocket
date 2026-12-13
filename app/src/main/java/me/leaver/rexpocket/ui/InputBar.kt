@@ -101,11 +101,15 @@ import kotlin.math.abs
  * keys a phone keyboard lacks share the wide pill, which shows what fits and scrolls to the rest;
  * the arrow stick and the keyboard key keep the right, always in the same place.
  *
- * The pill starts with what an agent asks for most: back out, interrupt, complete, accept, `ctrl`.
- * Paste, the paperclip and a slash for pi's command menu follow off the edge. C-c is red while the
- * program works or waits. `ctrl` applies to the next key, from this row or from the phone keyboard;
- * a quick second tap keeps it on, and holding it opens the other control chords. Return held is
- * shift-Return: a new line in an agent's prompt.
+ * The pill starts with what an agent asks for most: back out, interrupt, complete, accept, `ctrl`;
+ * paste, the paperclip and a slash for pi's command menu follow off the edge, and `ctrl` applies to
+ * the next key, from this row or from the phone keyboard - a quick second tap keeps it on, and
+ * holding it opens the other control chords. C-c is red while the program works or waits, and
+ * Return held is shift-Return: a new line in an agent's prompt.
+ *
+ * With the screen keyboard up the row is cut to what an agent cannot do without - back out, tab,
+ * `ctrl`, Alt, C-\ (the tty's quit), paste and the paperclip - because every key there costs a row
+ * of the program's screen.
  *
  * The paperclip is the dock's way to send a file or an image: it opens the platform's picker, and
  * goes quiet while the file picked last is still on its way.
@@ -174,11 +178,21 @@ internal fun KeyBar(
                     CtrlKey(mods[Mod.Ctrl], key, onTap = { onMod(Mod.Ctrl) }) { letter ->
                         onKey(KeyPress("key_$letter", letter.code, text = letter.toString()), "ctrl")
                     }
-                    // Always named for the chord it sends; red says the program would take it as a stop.
-                    Key(stringResource(R.string.key_ctrl_c), key, color = if (busy) Colors.danger else Colors.ink) {
-                        onKey(KeyPress("key_c", 'c'.code, text = "c"), "ctrl")
+                    // With the screen keyboard up the row is cut to the keys an agent cannot do without,
+                    // because every one of them costs a row of the program's screen.
+                    if (!compact) {
+                        // Always named for the chord it sends; red says the program would take it as a stop.
+                        Key(stringResource(R.string.key_ctrl_c), key, color = if (busy) Colors.danger else Colors.ink) {
+                            onKey(KeyPress("key_c", 'c'.code, text = "c"), "ctrl")
+                        }
                     }
-                    for (mod in listOfNotNull(if (showAlt) Mod.Alt else null, if (showShift) Mod.Shift else null)) {
+                    // Alt stays in the short row; the full one shows the modifiers the settings ask for.
+                    val shownMods = if (compact) {
+                        listOf(Mod.Alt)
+                    } else {
+                        listOfNotNull(if (showAlt) Mod.Alt else null, if (showShift) Mod.Shift else null)
+                    }
+                    for (mod in shownMods) {
                         val isShift = mod == Mod.Shift
                         val latch = mods[mod]
                         val description = modState(latch)
@@ -190,20 +204,28 @@ internal fun KeyBar(
                             icon = if (isShift) R.drawable.ic_shift else null,
                         ) { onMod(mod) }
                     }
-                    Key(
-                        stringResource(R.string.action_enter),
-                        key,
-                        icon = R.drawable.ic_return,
-                        onLongClick = {
-                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                            onNewLine()
-                        },
-                    ) { onKey(KeyPress("enter", 0), "") }
-                    // Quick terminal symbols for shells and AI coding agents (aligned with Rex iOS's symbol strip).
-                    Key("/", key) { onKey(KeyPress("slash", '/'.code, text = "/"), "") }
-                    Key("-", key) { onKey(KeyPress("minus", '-'.code, text = "-"), "") }
-                    Key("|", key) { onKey(KeyPress("backslash", '\\'.code, shifted = true, text = "\\"), "") }
-                    Key("~", key) { onKey(KeyPress("backquote", '`'.code, shifted = true, text = "`"), "") }
+                    if (compact) {
+                        // C-\ is FS (0x1c), which a tty turns into a quit.
+                        Key(stringResource(R.string.key_ctrl_backslash), key) {
+                            onKey(KeyPress("backslash", '\\'.code, text = "\\"), "ctrl")
+                        }
+                    }
+                    if (!compact) {
+                        Key(
+                            stringResource(R.string.action_enter),
+                            key,
+                            icon = R.drawable.ic_return,
+                            onLongClick = {
+                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onNewLine()
+                            },
+                        ) { onKey(KeyPress("enter", 0), "") }
+                        // Quick terminal symbols for shells and AI coding agents (aligned with Rex iOS's symbol strip).
+                        Key("/", key) { onKey(KeyPress("slash", '/'.code, text = "/"), "") }
+                        Key("-", key) { onKey(KeyPress("minus", '-'.code, text = "-"), "") }
+                        Key("|", key) { onKey(KeyPress("backslash", '\\'.code, shifted = true, text = "\\"), "") }
+                        Key("~", key) { onKey(KeyPress("backquote", '`'.code, shifted = true, text = "`"), "") }
+                    }
                     Key(stringResource(R.string.key_paste), key, icon = R.drawable.ic_paste) { onPaste() }
                     Key(
                         stringResource(R.string.upload_attach),
