@@ -105,4 +105,29 @@ class PaneSizeSyncTest {
         assertEquals(listOf(TermSize(100, 30, 8, 16), TermSize(100, 30, 8, 16)), sent)
         job.cancel()
     }
+
+    @Test
+    fun `a change after a long idle waits only its settling window`() = runTest {
+        val sync = PaneSizeSync()
+        val sent = mutableListOf<TermSize>()
+        val job = launch {
+            sync.run(MutableStateFlow(true), canResize = { true }, sendResize = { sent += it })
+        }
+        runCurrent()
+        sync.update(100, 30, 8, 16)
+        advanceTimeBy(150)
+        runCurrent()
+        assertEquals(listOf(TermSize(100, 30, 8, 16)), sent)
+        // The loop sleeps on the wake channel rather than polling for a change, so a keyboard
+        // reopened after a quiet minute costs the settling window and nothing more.
+        advanceTimeBy(60_000)
+        sync.update(90, 24, 8, 16)
+        advanceTimeBy(149)
+        runCurrent()
+        assertEquals(1, sent.size)
+        advanceTimeBy(1)
+        runCurrent()
+        assertEquals(listOf(TermSize(100, 30, 8, 16), TermSize(90, 24, 8, 16)), sent)
+        job.cancel()
+    }
 }

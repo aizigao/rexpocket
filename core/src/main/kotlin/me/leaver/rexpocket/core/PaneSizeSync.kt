@@ -1,9 +1,11 @@
 package me.leaver.rexpocket.core
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -19,6 +21,13 @@ internal class PaneSizeSync(initial: TermSize = TermSize(80, 24, 8, 16)) {
 
     private val wanted = AtomicReference(Wanted(initial, 0L))
 
+    /**
+     * Wakes [run] when there is a new size to look at. Conflated, because a burst of changes -
+     * the keyboard's own animation is one - leaves nothing behind but the newest, which is all the
+     * loop needs to know to look again.
+     */
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
     /** The version Rex has been given, or [NOTHING_SENT] until a call has gone through. */
     @Volatile private var appliedVersion = NOTHING_SENT
 
@@ -32,7 +41,10 @@ internal class PaneSizeSync(initial: TermSize = TermSize(80, 24, 8, 16)) {
         while (true) {
             val current = wanted.get()
             if (current.size == next) return
-            if (wanted.compareAndSet(current, Wanted(next, current.version + 1))) return
+            if (wanted.compareAndSet(current, Wanted(next, current.version + 1))) {
+                wake.trySend(Unit)
+                return
+            }
         }
     }
 
@@ -40,7 +52,10 @@ internal class PaneSizeSync(initial: TermSize = TermSize(80, 24, 8, 16)) {
     fun invalidate() {
         while (true) {
             val current = wanted.get()
-            if (wanted.compareAndSet(current, Wanted(current.size, current.version + 1))) return
+            if (wanted.compareAndSet(current, Wanted(current.size, current.version + 1))) {
+                wake.trySend(Unit)
+                return
+            }
         }
     }
 
@@ -58,16 +73,16 @@ internal class PaneSizeSync(initial: TermSize = TermSize(80, 24, 8, 16)) {
                 delay(RELEASE_WAIT_MS)
                 continue
             }
-            // What Rex has is what the phone asks for: wait for an actual change rather than send
-            // the same grid again. update() and invalidate() are what move this on.
+            // What Rex has is what the phone asks for: sleep until update() or invalidate() says
+            // otherwise, rather than wake up every so often to find the same grid again.
             if (appliedVersion == target.version) {
-                delay(IDLE_POLL_MS)
+                wake.receive()
                 continue
             }
-            delay(RESIZE_SETTLE_MS)
+            // The viewport moves as the keyboard and the chrome come and go, so only a size that has
+            // been still for the whole settling window is worth a resize: a change restarts it.
+            if (changedDuringSettle()) continue
             if (!canResize()) continue
-            // The viewport moves as the keyboard and the chrome come and go, so only a size still
-            // wanted when the settling wait ends is worth a resize: a later change restarts it.
             val settled = wanted.get()
             if (settled.version != target.version) continue
             try {
@@ -87,6 +102,13 @@ internal class PaneSizeSync(initial: TermSize = TermSize(80, 24, 8, 16)) {
         }
     }
 
+    /**
+     * Waits out the settling window. A change arriving inside it is what a resize must not
+     * interrupt, so it reports one and the loop starts the wait again with the newer size.
+     */
+    private suspend fun changedDuringSettle(): Boolean =
+        withTimeoutOrNull(RESIZE_SETTLE_MS) { wake.receive() } != null
+
     private companion object {
         /** The version no call has been made for yet, so even the initial size goes out once. */
         const val NOTHING_SENT = -1L
@@ -96,7 +118,5 @@ internal class PaneSizeSync(initial: TermSize = TermSize(80, 24, 8, 16)) {
         const val RESIZE_SETTLE_MS = 150L
         /** How often a released pane looks again at whether it may resume sizing itself. */
         const val RELEASE_WAIT_MS = 250L
-        /** How often an idle loop looks again for a size that changed. */
-        const val IDLE_POLL_MS = 100L
     }
 }
