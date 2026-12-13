@@ -210,6 +210,13 @@ internal fun KeyBar(
                             onKey(KeyPress("backslash", '\\'.code, text = "\\"), "ctrl")
                         }
                     }
+                    // Shift-Tab (CSI Z) walks backwards through an agent's modes, the one chord the
+                    // phone keyboard cannot make.
+                    // Five monospace glyphs do not fit a square key, so this one is wider than tall.
+                    Key(
+                        stringResource(R.string.key_shift_tab_label),
+                        Modifier.width(metrics.keyHeight + 8.dp),
+                    ) { onKey(KeyPress("tab", 0), "shift") }
                     if (!compact) {
                         Key(
                             stringResource(R.string.action_enter),
