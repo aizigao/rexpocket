@@ -350,8 +350,8 @@ internal fun TermScreen(
     // One paper for the whole screen, the terminal's: the top bar and the dock float on it, as they
     // do in the reference, instead of sitting on bands of a second grey.
     //
-    // The terminal is measured above the keyboard so the remote PTY grid matches what is visible.
-    // This lets full-screen TUIs reflow into the available area instead of drawing underneath the IME.
+    // Resizing mode gives full-screen TUIs the visible area above the keyboard; fixed mode keeps
+    // the keyboard-hidden layout measurements so the PTY grid does not change.
     val hardwareKeys = rememberHardwareKeyboard()
     val dock = keyBarShown(hardwareKeys, keyBarWithKeyboard)
     // The keyboard's inset changes on every frame of its slide, and the bar rides that inset so it
@@ -376,6 +376,13 @@ internal fun TermScreen(
     // the terminal's padding.
     val imeNow = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(imeNow) { imePx = imeNow }
+    val imeActive = imeUp || imeNow > 0 || imeSettledPx > 0
+    var holdImeLayout by remember { mutableStateOf(false) }
+    LaunchedEffect(imeActive, barSettledPx) {
+        if (!imeActive) delay(BAR_SETTLE_MS)
+        holdImeLayout = imeActive
+    }
+    val terminalImePx = imeSettledPx
     val shown = focused?.id
     val density = LocalDensity.current
     val showKeyBar = dock && (imeUp || composeOpen || keyBarWithKeyboard)
@@ -399,7 +406,13 @@ internal fun TermScreen(
         dock = dock,
     )
 
-    Box(Modifier.fillMaxSize().background(Colors.terminal).statusBarsPadding().navigationBarsPadding()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Colors.terminal)
+            .statusBarsPadding()
+            .navigationBarsPadding(),
+    ) {
         Column(Modifier.fillMaxSize().padding(bottom = with(density) { barSettledPx.toDp() })) {
             if (showSessionTopBar(imeUp)) {
                 SessionTopBar(
@@ -437,6 +450,9 @@ internal fun TermScreen(
                         autocorrect = autocorrect,
                         keyboardDoubleTap = keyboardDoubleTap,
                         freezeGrid = freezeGrid,
+                        keyboardVisible = imeActive || holdImeLayout,
+                        resizeTerminalOnKeyboard = resizeTerminalOnKeyboard,
+                        onResizeTerminalOnKeyboard = onResizeTerminalOnKeyboard,
                         // A horizontal swipe on the pane moves to the pane beside it, as the dots
                         // under it say there is one.
                         onSwipe = { forward ->
@@ -448,11 +464,11 @@ internal fun TermScreen(
                         },
                         canReadClipboard = canReadClipboard,
                         onError = { onAct { note(it.toProblem()) } },
-                        // Resize the terminal to the visible area above the keyboard. Full-screen TUIs
-                        // must receive this reduced grid instead of drawing rows underneath the IME.
+                        // Keep the PTY grid fixed by default; opt-in sessions resize once the
+                        // keyboard inset has settled so full-screen TUIs can reflow.
                         modifier = Modifier.fillMaxSize()
                             .padding(horizontal = 3.dp, vertical = 2.dp)
-                            .padding(bottom = with(density) { imeSettledPx.toDp() }),
+                            .padding(bottom = with(density) { terminalImePx.toDp() }),
                     )
                 }
                 Column(

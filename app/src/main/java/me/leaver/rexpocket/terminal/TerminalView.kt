@@ -78,12 +78,20 @@ internal class TerminalView(context: Context) : View(context) {
         }
 
     var onSessionChanged: ((previous: TerminalSession?) -> Unit)? = null
-    private var gridFrozen = false
-    fun setGridFrozen(frozen: Boolean) {
-        if (gridFrozen == frozen) return
-        gridFrozen = frozen
-        if (!frozen) fitGrid(immediate = false)
-        invalidate()
+    private var keyboardVisible = false
+    private var resizeOnKeyboard = false
+    fun setKeyboardResizeState(visible: Boolean, resizeEnabled: Boolean) {
+        val wasSuppressed = keyboardVisible && !resizeOnKeyboard
+        keyboardVisible = visible
+        resizeOnKeyboard = resizeEnabled
+        val isSuppressed = keyboardVisible && !resizeOnKeyboard
+        if (isSuppressed && !wasSuppressed) {
+            settling?.let(::removeCallbacks)
+            settling = null
+        } else if (wasSuppressed && visible && resizeEnabled) {
+            fitGrid()
+        }
+        if (isSuppressed != wasSuppressed) invalidate()
     }
     var beforeTerminalGesture: (() -> Unit)? = null
 
@@ -290,7 +298,7 @@ internal class TerminalView(context: Context) : View(context) {
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         clearSelection()
-        fitGrid(immediate = oldw <= 0 || oldh <= 0)
+        if (!keyboardVisible || resizeOnKeyboard) fitGrid()
         postInvalidateOnAnimation()
     }
 
@@ -351,6 +359,10 @@ internal class TerminalView(context: Context) : View(context) {
         return frame ?: lastFrame
     }
 
+    private fun hiddenTopPx(frame: TerminalFrame): Float =
+        if (keyboardVisible && !resizeOnKeyboard) (frame.rows * cellHeight - height).coerceAtLeast(0f) else 0f
+
+
     private fun cellAt(x: Float, y: Float): Pair<Int, Int> {
         val frame = currentFrame()
         val column = floor(x / cellWidth).toInt().coerceIn(0, (frame?.columns ?: 1) - 1)
@@ -408,8 +420,6 @@ internal class TerminalView(context: Context) : View(context) {
         if (images.isEmpty() || frame.cellWidthPx <= 0 || frame.cellHeightPx <= 0) return
         val scaleX = cellWidth / frame.cellWidthPx
         val scaleY = cellHeight / frame.cellHeightPx
-        canvas.save()
-        canvas.clipRect(0f, 0f, width.toFloat(), height.toFloat())
         for (image in images) {
             if (image.layer != layer || image.width <= 0 || image.height <= 0) continue
             val left = (image.column * frame.cellWidthPx + image.offsetX) * scaleX
@@ -419,12 +429,8 @@ internal class TerminalView(context: Context) : View(context) {
             val sw = if (image.sourceWidth > 0) image.sourceWidth else bitmap.width
             val sh = if (image.sourceHeight > 0) image.sourceHeight else bitmap.height
             imageSource.set(image.sourceX, image.sourceY, image.sourceX + sw, image.sourceY + sh)
-            val left = (image.column * frame.cellWidthPx + image.offsetX) * scaleX
-            val top = (image.row * frame.cellHeightPx + image.offsetY) * scaleY
-            imageTarget.set(left, top, left + image.width * scaleX, top + image.height * scaleY)
             canvas.drawBitmap(bitmap, imageSource, imageTarget, imagePaint)
         }
-        canvas.restore()
     }
 
     private fun bitmapFor(image: TerminalImage): Bitmap? {

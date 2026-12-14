@@ -14,6 +14,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -72,6 +73,11 @@ internal fun TerminalPane(
     onFont: (Float) -> Unit,
     onInput: (ByteArray) -> Unit,
     onResize: (columns: Int, rows: Int, cellWidthPx: Int, cellHeightPx: Int) -> Unit,
+    /** True when the screen keyboard is visible. */
+    keyboardVisible: Boolean,
+    /** True when opening the screen keyboard resizes this session's PTY grid. */
+    resizeTerminalOnKeyboard: Boolean,
+    onResizeTerminalOnKeyboard: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     /**
      * Offered what the keyboard typed before it is sent; true when the screen sent it itself, as a
@@ -234,7 +240,7 @@ internal fun TerminalPane(
                 view.typeface = terminalTypeface
                 view.fontSizeSp = 12f * fontScale
                 view.hardwareKeys = hardwareKeyboard
-                view.setGridFrozen(freezeGrid)
+                view.setKeyboardResizeState(keyboardVisible, resizeTerminalOnKeyboard)
                 view.session = session
             },
         )
@@ -244,22 +250,42 @@ internal fun TerminalPane(
         // Scrolled back into the history: one tap returns to the newest output. The arrow is the
         // whole label - the pane belongs to the program, and words in it would be words in its way.
         AnimatedVisibility(
-            visible = showJump,
+            visible = showJump || keyboardVisible,
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(400)),
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                // Above the keyboard row and the navigation bar.
-                .padding(bottom = 42.dp),
+                .align(Alignment.BottomEnd)
+                // Off the keyboard row and the navigation bar, and clear of the pane's right edge.
+                .padding(end = 12.dp, bottom = 42.dp),
         ) {
-            RoundButton(
-                R.drawable.ic_arrow_downward,
-                stringResource(R.string.action_jump_to_bottom),
-                onClick = { pane.jumpToBottom() },
-                modifier = Modifier.floating(),
-                size = 44.dp,
-                iconSize = 22.dp,
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                RoundButton(
+                    R.drawable.ic_expand,
+                    stringResource(
+                        if (resizeTerminalOnKeyboard) {
+                            R.string.terminal_resize_keyboard_on
+                        } else {
+                            R.string.terminal_resize_keyboard_off
+                        },
+                    ),
+                    onClick = { onResizeTerminalOnKeyboard(!resizeTerminalOnKeyboard) },
+                    tint = if (resizeTerminalOnKeyboard) Colors.accent else Colors.muted,
+                    modifier = Modifier.floating(),
+                    size = 44.dp,
+                    iconSize = 22.dp,
+                )
+                if (showJump) {
+                    Spacer(Modifier.height(8.dp))
+                    RoundButton(
+                        R.drawable.ic_arrow_downward,
+                        stringResource(R.string.action_jump_to_bottom),
+                        onClick = { pane.jumpToBottom() },
+                        modifier = Modifier.floating(),
+                        size = 44.dp,
+                        iconSize = 22.dp,
+                    )
+                }
+            }
         }
     }
 
