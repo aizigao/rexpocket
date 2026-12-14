@@ -1,5 +1,8 @@
 package me.leaver.rexpocket.terminal
 
+import android.os.Handler
+import android.os.Looper
+
 
 /**
  * One pane's terminal: a libghostty-vt emulator that Rex's output is fed into, and the bytes a
@@ -101,6 +104,10 @@ internal class TerminalSession private constructor(
     private var version = 0
     private var cached: TerminalFrame? = null
     private var cachedVersion = -1
+
+    private val main = Handler(Looper.getMainLooper())
+    private var pendingResize: Runnable? = null
+    private var resizeSendSuppressed = false
 
 
     private inline fun <T> withHandle(block: (Long) -> T): T? = synchronized(lock) { if (handle == 0L) null else block(handle) }
@@ -273,7 +280,9 @@ internal class TerminalSession private constructor(
             // The transport is read under [lock]: [close] may be clearing it on another thread. A send
             // that a newer size replaced must neither forget that size nor go out after [close] ran.
             val target = synchronized(lock) {
-                if (pendingResize !== send || handle == 0L) return@synchronized null
+                if (pendingResize !== send || handle == 0L || resizeSendSuppressed) {
+                    return@synchronized null
+                }
                 pendingResize = null
                 transport
             }
@@ -287,10 +296,20 @@ internal class TerminalSession private constructor(
         synchronized(lock) {
             // [close] clears the queued send under [lock]: posting under it too keeps a send from
             // being queued after that clear, where it would outlive the session.
-            if (handle == 0L) return
-            cancelPendingResizeLocked()
+            if (handle == 0L || resizeSendSuppressed) return
+            pendingResize?.let(main::removeCallbacks)
             pendingResize = send
             scheduler.schedule(send, RESIZE_DEBOUNCE_MS)
+        }
+    }
+
+    /** Cancels an in-flight PTY resize while fixed-grid keyboard mode is active. */
+    internal fun setResizeSendSuppressed(suppressed: Boolean) {
+        synchronized(lock) {
+            if (resizeSendSuppressed == suppressed) return
+            resizeSendSuppressed = suppressed
+            pendingResize?.let(main::removeCallbacks)
+            pendingResize = null
         }
     }
 
@@ -405,6 +424,7 @@ internal class TerminalSession private constructor(
 
     companion object {
         private val EMPTY = ByteArray(0)
+        private const val RESIZE_DEBOUNCE_MS = 80L
 
         /** An empty terminal, for a pane that has no snapshot to start from. */
         fun create(

@@ -90,8 +90,6 @@ internal fun TerminalPane(
     onSession: (TerminalSession?) -> Unit = {},
     /** The pane's editor, which is what raises and drops the keyboard for it. */
     onKeyboard: (TerminalImeView?) -> Unit = {},
-    /** True while transient chrome or the software keyboard holds the PTY grid steady. */
-    freezeGrid: Boolean = false,
     /** True while a keyboard other than the screen's is attached: the pane keeps the focus then. */
     hardwareKeyboard: Boolean = false,
     /** Opt-in: clears IME_FLAG_NO_PERSONALIZED_LEARNING so Gboard offers dictation. */

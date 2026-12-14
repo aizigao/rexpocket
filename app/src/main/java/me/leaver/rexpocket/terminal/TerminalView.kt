@@ -63,6 +63,7 @@ internal class TerminalView(context: Context) : View(context) {
                 it.selection = null
             }
             field = value
+            value?.setResizeSendSuppressed(keyboardVisible && !resizeOnKeyboard)
             // Image ids belong to one emulator; a new session's image 1 is another picture.
             dropBitmaps()
             value?.let {
@@ -86,12 +87,16 @@ internal class TerminalView(context: Context) : View(context) {
         keyboardVisible = visible
         resizeOnKeyboard = resizeEnabled
         val isSuppressed = keyboardVisible && !resizeOnKeyboard
+        if (isSuppressed != wasSuppressed) session?.setResizeSendSuppressed(isSuppressed)
         if (isSuppressed && !wasSuppressed) {
             settling?.let(::removeCallbacks)
             settling = null
         }
         if (modeChanged) fitGrid()
         if (isSuppressed != wasSuppressed) invalidate()
+    }
+    fun setKeyboardVisible(visible: Boolean) {
+        setKeyboardResizeState(visible, resizeOnKeyboard)
     }
     var beforeTerminalGesture: (() -> Unit)? = null
 
@@ -308,7 +313,7 @@ internal class TerminalView(context: Context) : View(context) {
      * keyboard toggle look like it is stretching the program's screen.
      */
     private fun fitGrid() {
-        if (keyboardVisible) return
+        if (keyboardVisible && !resizeOnKeyboard) return
         val active = session ?: return
         if (width <= 0 || height <= 0) return
         val columns = max(1, floor(width / cellWidth).toInt())
@@ -343,16 +348,6 @@ internal class TerminalView(context: Context) : View(context) {
         return false
     }
 
-    private fun reportContentBounds(frame: TerminalFrame) {
-        val callback = onContentBoundsChanged ?: return
-        if (frame === lastReportedFrame && cellHeight == lastReportedCellHeight) return
-        lastReportedFrame = frame
-        val bottomRow = frame.contentBottomRow()
-        if (bottomRow == lastReportedBottomRow && cellHeight == lastReportedCellHeight) return
-        lastReportedBottomRow = bottomRow
-        lastReportedCellHeight = cellHeight
-        callback(bottomRow, cellHeight)
-    }
     private fun currentFrame(): TerminalFrame? {
         val frame = session?.frame()
         if (frame != null) lastFrame = frame
