@@ -82,15 +82,15 @@ internal class TerminalView(context: Context) : View(context) {
     private var resizeOnKeyboard = false
     fun setKeyboardResizeState(visible: Boolean, resizeEnabled: Boolean) {
         val wasSuppressed = keyboardVisible && !resizeOnKeyboard
+        val modeChanged = resizeOnKeyboard != resizeEnabled
         keyboardVisible = visible
         resizeOnKeyboard = resizeEnabled
         val isSuppressed = keyboardVisible && !resizeOnKeyboard
         if (isSuppressed && !wasSuppressed) {
             settling?.let(::removeCallbacks)
             settling = null
-        } else if (wasSuppressed && visible && resizeEnabled) {
-            fitGrid()
         }
+        if (modeChanged) fitGrid()
         if (isSuppressed != wasSuppressed) invalidate()
     }
     var beforeTerminalGesture: (() -> Unit)? = null
@@ -359,8 +359,15 @@ internal class TerminalView(context: Context) : View(context) {
         return frame ?: lastFrame
     }
 
-    private fun hiddenTopPx(frame: TerminalFrame): Float =
-        if (keyboardVisible && !resizeOnKeyboard) (frame.rows * cellHeight - height).coerceAtLeast(0f) else 0f
+    private fun hiddenTopPx(frame: TerminalFrame): Float {
+        if (!keyboardVisible || resizeOnKeyboard) return 0f
+        val gridHeight = frame.rows * cellHeight
+        val maxOffset = (gridHeight - height).coerceAtLeast(0f)
+        val contentBottom = frame.contentBottomRow()
+        if (contentBottom < 0) return 0f
+        val contentBottomPx = (contentBottom + 1) * cellHeight
+        return (contentBottomPx - height).coerceIn(0f, maxOffset)
+    }
 
 
     private fun cellAt(x: Float, y: Float): Pair<Int, Int> {

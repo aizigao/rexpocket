@@ -14,9 +14,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -247,10 +247,11 @@ internal fun TerminalPane(
         // Until the first snapshot there is nothing to draw; a black rectangle with no words looks
         // like a broken app, so it says what it is waiting for and offers to ask again.
         if (session == null) WaitingForPane(blockId, onRetry = { attempt++ }, Modifier.fillMaxSize())
-        // Scrolled back into the history: one tap returns to the newest output. The arrow is the
-        // whole label - the pane belongs to the program, and words in it would be words in its way.
+        // The two controls share one fade and appear during scroll activity. The jump arrow stays
+        // greyed out when there is nothing to jump to, keeping the corner from changing height.
+        // The resize toggle fades away after scrolling stops, whether the keyboard is up or down.
         AnimatedVisibility(
-            visible = showJump || keyboardVisible,
+            visible = showJump,
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(400)),
             modifier = Modifier
@@ -260,7 +261,7 @@ internal fun TerminalPane(
         ) {
             Column(horizontalAlignment = Alignment.End) {
                 RoundButton(
-                    R.drawable.ic_expand,
+                    R.drawable.ic_keyboard_resize,
                     stringResource(
                         if (resizeTerminalOnKeyboard) {
                             R.string.terminal_resize_keyboard_on
