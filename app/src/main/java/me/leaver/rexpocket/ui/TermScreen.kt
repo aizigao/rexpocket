@@ -580,9 +580,7 @@ internal fun TermScreen(
                             imeUp = imeUp,
                             composeOpen = composeOpen,
                             resizeOnKeyboard = resizeTerminalOnKeyboard,
-                            onResizeOnKeyboardToggle = {
-                                onResizeTerminalOnKeyboard(!resizeTerminalOnKeyboard)
-                            },
+                            onResizeOnKeyboardToggle = { onResizeTerminalOnKeyboard(!resizeTerminalOnKeyboard) },
                             onCommandPalette = { sheet = Sheet.CommandPalette },
                             onComposeToggle = { toggleCompose() },
                             onMod = {

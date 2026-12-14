@@ -247,9 +247,7 @@ internal fun TerminalPane(
         // Until the first snapshot there is nothing to draw; a black rectangle with no words looks
         // like a broken app, so it says what it is waiting for and offers to ask again.
         if (session == null) WaitingForPane(blockId, onRetry = { attempt++ }, Modifier.fillMaxSize())
-        // The two controls share one fade and appear during scroll activity. The jump arrow stays
-        // greyed out when there is nothing to jump to, keeping the corner from changing height.
-        // The resize toggle fades away after scrolling stops, whether the keyboard is up or down.
+        // The jump-to-bottom button appears during scroll activity and fades when the pane settles.
         AnimatedVisibility(
             visible = showJump,
             enter = fadeIn(tween(120)),
@@ -259,33 +257,15 @@ internal fun TerminalPane(
                 // Off the keyboard row and the navigation bar, and clear of the pane's right edge.
                 .padding(end = 12.dp, bottom = 42.dp),
         ) {
-            Column(horizontalAlignment = Alignment.End) {
+            if (showJump) {
                 RoundButton(
-                    R.drawable.ic_keyboard_resize,
-                    stringResource(
-                        if (resizeTerminalOnKeyboard) {
-                            R.string.terminal_resize_keyboard_on
-                        } else {
-                            R.string.terminal_resize_keyboard_off
-                        },
-                    ),
-                    onClick = { onResizeTerminalOnKeyboard(!resizeTerminalOnKeyboard) },
-                    tint = if (resizeTerminalOnKeyboard) Colors.accent else Colors.muted,
+                    R.drawable.ic_arrow_downward,
+                    stringResource(R.string.action_jump_to_bottom),
+                    onClick = { pane.jumpToBottom() },
                     modifier = Modifier.floating(),
                     size = 44.dp,
                     iconSize = 22.dp,
                 )
-                if (showJump) {
-                    Spacer(Modifier.height(8.dp))
-                    RoundButton(
-                        R.drawable.ic_arrow_downward,
-                        stringResource(R.string.action_jump_to_bottom),
-                        onClick = { pane.jumpToBottom() },
-                        modifier = Modifier.floating(),
-                        size = 44.dp,
-                        iconSize = 22.dp,
-                    )
-                }
             }
         }
     }

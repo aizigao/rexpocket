@@ -158,6 +158,16 @@ internal fun KeyBar(
                     icon = R.drawable.ic_bolt,
                 ) { onCommandPalette() }
                 Key(
+                    label = stringResource(
+                        if (resizeOnKeyboard) R.string.terminal_resize_keyboard_on
+                        else R.string.terminal_resize_keyboard_off,
+                    ),
+                    modifier = Modifier.width(metrics.sideKeyWidth),
+                    color = if (resizeOnKeyboard) Colors.accent else Colors.ink,
+                    plate = if (resizeOnKeyboard) Colors.keyOn else Colors.clear,
+                    icon = R.drawable.ic_keyboard_resize,
+                ) { onResizeOnKeyboardToggle() }
+                Key(
                     label = stringResource(R.string.compose_toggle),
                     modifier = Modifier.width(metrics.sideKeyWidth),
                     color = if (composeOpen) Colors.accent else Colors.ink,
