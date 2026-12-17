@@ -40,3 +40,23 @@ internal fun showSessionTopBar(imeUp: Boolean): Boolean = !imeUp
  * make.
  */
 internal fun showPaneBar(paneCount: Int, imeUp: Boolean): Boolean = paneCount > 1 && !imeUp
+
+internal fun shouldFreezeTerminalGrid(
+    imeVisible: Boolean,
+    imeBottomPx: Int,
+    composeOpen: Boolean,
+    keyBarAnimating: Boolean,
+    keyBarTemporary: Boolean,
+    resizeOnKeyboard: Boolean = false,
+): Boolean {
+    if (composeOpen || keyBarAnimating) return true
+    if (resizeOnKeyboard) return imeVisible != (imeBottomPx > 0)
+    return imeVisible || imeBottomPx > 0 || keyBarTemporary
+}
+
+internal fun shouldHideTerminalChrome(
+    resizeOnKeyboard: Boolean,
+    imeVisible: Boolean,
+    imeBottomPx: Int,
+    dock: Boolean,
+): Boolean = resizeOnKeyboard && dock && imeVisible && imeBottomPx > 0

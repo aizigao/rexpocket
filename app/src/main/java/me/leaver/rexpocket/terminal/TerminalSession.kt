@@ -107,6 +107,7 @@ internal class TerminalSession private constructor(
 
     private val main = Handler(Looper.getMainLooper())
     private var pendingResize: Runnable? = null
+    private var pendingResizeIsLocal = false
     private var resizeSendSuppressed = false
 
 

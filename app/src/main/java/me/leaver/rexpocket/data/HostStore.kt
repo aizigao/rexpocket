@@ -46,7 +46,6 @@ enum class TerminalThemePreset {
     PureBlack,
     SolarizedLight,
     TokyoNight,
-    CatppuccinMocha,
 }
 
 /** Whether remote programs may read the device clipboard via OSC 52 / OSC 5522. */

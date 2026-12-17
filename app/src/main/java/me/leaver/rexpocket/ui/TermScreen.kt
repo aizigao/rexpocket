@@ -430,7 +430,7 @@ internal fun TermScreen(
             // The pane sits on its own paper: white in the day, the page at night, edge to edge, the
             // way a terminal fills the screen. Banners float over it so they never resize the PTY.
             Box(Modifier.weight(1f).fillMaxWidth().background(Colors.terminal).clipToBounds()) {
-                key(activeSessionId, shown) {
+                key(state.activeSessionId, shown) {
                     TerminalPane(
                         blockId = shown.orEmpty(),
                         feeds = watchPane,
@@ -438,7 +438,9 @@ internal fun TermScreen(
                         terminalTypeface = terminalTypeface,
                         onFont = onFont,
                         onInput = { bytes ->
-                            if (activeSessionId != null && shown != null) onAct { writeBytesTo(activeSessionId, shown, bytes) }
+                            state.activeSessionId?.let { sessionId ->
+                                if (shown != null) onAct { writeBytesTo(sessionId, shown, bytes) }
+                            }
                         },
                         onTyped = ::typed,
                         onLink = { link = it },
