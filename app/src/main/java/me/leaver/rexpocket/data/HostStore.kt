@@ -46,6 +46,7 @@ enum class TerminalThemePreset {
     PureBlack,
     SolarizedLight,
     TokyoNight,
+    CatppuccinMocha,
 }
 
 /** Whether remote programs may read the device clipboard via OSC 52 / OSC 5522. */
@@ -265,13 +266,10 @@ class HostStore(context: Context) {
         prefs.edit().putBoolean("terminal_data_saver", on).apply()
     }
 
-    fun resizeTerminalOnKeyboard(hostId: String, sessionId: String, paneId: String): Boolean =
-        prefs.getBoolean("resize_terminal_on_keyboard:$hostId:$sessionId:$paneId", false)
-
     fun setResizeTerminalOnKeyboard(hostId: String, sessionId: String, paneId: String, enabled: Boolean) {
-        val key = "resize_terminal_on_keyboard:$hostId:$sessionId:$paneId"
+        val updated = updateResizePanes(prefs.getString(resizePanesKey(hostId), null), sessionId, paneId, enabled)
         prefs.edit().apply {
-            if (enabled) putBoolean(key, true) else remove(key)
+            if (updated == null) remove(resizePanesKey(hostId)) else putString(resizePanesKey(hostId), updated)
         }.apply()
     }
 

@@ -245,26 +245,25 @@ internal fun TerminalPane(
         // Until the first snapshot there is nothing to draw; a black rectangle with no words looks
         // like a broken app, so it says what it is waiting for and offers to ask again.
         if (session == null) WaitingForPane(blockId, onRetry = { attempt++ }, Modifier.fillMaxSize())
-        // The jump-to-bottom button appears during scroll activity and fades when the pane settles.
+        // Scrolled back into the history: one tap returns to the newest output. The arrow is the
+        // whole label - the pane belongs to the program, and words in it would be words in its way.
         AnimatedVisibility(
             visible = showJump,
             enter = fadeIn(tween(120)),
             exit = fadeOut(tween(400)),
             modifier = Modifier
-                .align(Alignment.BottomEnd)
-                // Off the keyboard row and the navigation bar, and clear of the pane's right edge.
-                .padding(end = 12.dp, bottom = 42.dp),
+                .align(Alignment.BottomCenter)
+                // Above the keyboard row and the navigation bar.
+                .padding(bottom = 42.dp),
         ) {
-            if (showJump) {
-                RoundButton(
-                    R.drawable.ic_arrow_downward,
-                    stringResource(R.string.action_jump_to_bottom),
-                    onClick = { pane.jumpToBottom() },
-                    modifier = Modifier.floating(),
-                    size = 44.dp,
-                    iconSize = 22.dp,
-                )
-            }
+            RoundButton(
+                R.drawable.ic_arrow_downward,
+                stringResource(R.string.action_jump_to_bottom),
+                onClick = { pane.jumpToBottom() },
+                modifier = Modifier.floating(),
+                size = 44.dp,
+                iconSize = 22.dp,
+            )
         }
     }
 

@@ -451,7 +451,6 @@ internal fun TermScreen(
                         voiceTyping = voiceTyping,
                         autocorrect = autocorrect,
                         keyboardDoubleTap = keyboardDoubleTap,
-                        freezeGrid = freezeGrid,
                         keyboardVisible = imeActive || holdImeLayout,
                         resizeTerminalOnKeyboard = resizeTerminalOnKeyboard,
                         onResizeTerminalOnKeyboard = onResizeTerminalOnKeyboard,

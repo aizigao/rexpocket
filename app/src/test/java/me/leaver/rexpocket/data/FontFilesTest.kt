@@ -34,7 +34,7 @@ class FontFilesTest {
         }
         assertFalse(files.available())
         assertFalse(files.directory.exists())
-        assertFalse(File(temp.root, "jetbrains-mono-v1.partial").exists())
+        assertFalse(File(temp.root, "${font.cacheKey}.partial").exists())
     }
 
     @Test fun interruptedDownloadCanBeRetried() {
@@ -60,7 +60,7 @@ class FontFilesTest {
     }
 
     @Test fun unfinishedPreviousProcessIsDiscarded() {
-        val partial = File(temp.root, "jetbrains-mono-v1.partial").apply { mkdirs() }
+        val partial = File(temp.root, "${font.cacheKey}.partial").apply { mkdirs() }
         File(partial, "unverified.ttf").writeText("partial")
         val files = store()
         assertFalse(files.available())

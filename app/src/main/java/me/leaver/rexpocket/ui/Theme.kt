@@ -222,94 +222,6 @@ private val CatppuccinMochaPalette = Dark.copy(
     scrim = Color(0x99000000),
 )
 
-/** Solarized Light: the preset's cream page, with its own inks darkened until they read as text. */
-private val SolarizedLightPalette = Light.copy(
-    bg = Color(0xFFEEE8D5),
-    surface = Color(0xFFFDF6E3),
-    raised = Color(0xFFFDF6E3),
-    terminal = Color(0xFFFDF6E3),
-    key = Color(0xFFE4DDC8),
-    keyOn = Color(0xFFD7CFB8),
-    line = Color(0xFFD6CFB8),
-    ink = Color(0xFF073642),
-    muted = Color(0xFF4C6068),
-    accent = Color(0xFF175F91),
-    onAccent = Color(0xFFFDF6E3),
-    ok = Color(0xFF506000),
-    amber = Color(0xFF7A5600),
-    danger = Color(0xFFA82A26),
-    badge = Color(0xFFE4DDC8),
-    badgeInk = Color(0xFF506000),
-)
-
-/** GitHub's dark, which the Slate preset borrows: a blue-black page and one accent blue. */
-private val SlateDarkPalette = Dark.copy(
-    bg = Color(0xFF0D1117),
-    surface = Color(0xFF161B22),
-    raised = Color(0xFF21262D),
-    terminal = Color(0xFF0D1117),
-    key = Color(0xFF21262D),
-    keyOn = Color(0xFF1F3A5F),
-    line = Color(0xFF30363D),
-    edge = Color(0xFF3D444D),
-    ink = Color(0xFFE6EDF3),
-    muted = Color(0xFF9198A1),
-    accent = Color(0xFF58A6FF),
-    onAccent = Color(0xFF0D1117),
-    ok = Color(0xFF3FB950),
-    amber = Color(0xFFD29922),
-    danger = Color(0xFFF85149),
-    badge = Color(0xFF21262D),
-    badgeInk = Color(0xFF3FB950),
-)
-
-/** Pure black, so nothing the app draws floats above an AMOLED panel's off pixels. */
-private val PureBlackPalette = Dark.copy(
-    bg = Color(0xFF000000),
-    surface = Color(0xFF0A0A0A),
-    raised = Color(0xFF171717),
-    terminal = Color(0xFF000000),
-    key = Color(0xFF171717),
-    line = Color(0xFF222222),
-    edge = Color(0xFF2A2A2A),
-    badge = Color(0xFF1A1A1A),
-)
-
-/** Tokyo Night: the preset's indigo page, and its own soft blue for the one action colour. */
-private val TokyoNightPalette = Dark.copy(
-    bg = Color(0xFF1A1B26),
-    surface = Color(0xFF1F2030),
-    raised = Color(0xFF292E42),
-    terminal = Color(0xFF1A1B26),
-    key = Color(0xFF292E42),
-    keyOn = Color(0xFF33467C),
-    line = Color(0xFF2F3549),
-    edge = Color(0xFF3B4261),
-    ink = Color(0xFFC0CAF5),
-    muted = Color(0xFF9AA5CE),
-    accent = Color(0xFF7AA2F7),
-    onAccent = Color(0xFF1A1B26),
-    ok = Color(0xFF9ECE6A),
-    amber = Color(0xFFE0AF68),
-    danger = Color(0xFFF7768E),
-    badge = Color(0xFF292E42),
-    badgeInk = Color(0xFF9ECE6A),
-)
-
-/**
- * The palette a preset brings with it, or null when the preset only bends the terminal's ink and
- * leaves the app in the system's own appearance.
- */
-private val TerminalThemePreset.palette: Palette?
-    get() = when (this) {
-        TerminalThemePreset.Auto -> null
-        TerminalThemePreset.MerinoLight -> MerinoLightPalette
-        TerminalThemePreset.SolarizedLight -> SolarizedLightPalette
-        TerminalThemePreset.SlateDark -> SlateDarkPalette
-        TerminalThemePreset.PureBlack -> PureBlackPalette
-        TerminalThemePreset.TokyoNight -> TokyoNightPalette
-    }
-
 /**
  * The palette a preset brings with it, or null when the preset only bends the terminal's ink and
  * leaves the app in the system's own appearance.
@@ -551,6 +463,7 @@ internal val TerminalThemePreset.mark: Int
         TerminalThemePreset.PureBlack -> R.drawable.ic_nightlight
         TerminalThemePreset.SolarizedLight -> R.drawable.ic_wb_twilight
         TerminalThemePreset.TokyoNight -> R.drawable.ic_nights_stay
+        TerminalThemePreset.CatppuccinMocha -> R.drawable.ic_nights_stay
     }
 
 internal fun TerminalThemePreset.colors(dark: Boolean): TerminalThemeColors = when (this) {
